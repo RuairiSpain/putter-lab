@@ -1,0 +1,159 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-11-15T17:50:00Z"
+ },
+ "title": "Putter Lab: visual redesign v2 (analytics language)",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1500,
+   "h": 1010,
+   "title": "Design kit"
+  },
+  "PhoneA.dc.html": {
+   "x": 0,
+   "y": 1330,
+   "w": 390,
+   "h": 844,
+   "title": "iPhone A \u00b7 Fairway"
+  },
+  "PhoneB.dc.html": {
+   "x": 470,
+   "y": 1330,
+   "w": 390,
+   "h": 844,
+   "title": "iPhone B \u00b7 Studio"
+  },
+  "PhoneC.dc.html": {
+   "x": 940,
+   "y": 1330,
+   "w": 390,
+   "h": 844,
+   "title": "iPhone C \u00b7 Daylight"
+  },
+  "PadA.dc.html": {
+   "x": 0,
+   "y": 2574,
+   "w": 1194,
+   "h": 834,
+   "title": "iPad A \u00b7 Fairway"
+  },
+  "PadB.dc.html": {
+   "x": 1274,
+   "y": 2574,
+   "w": 1194,
+   "h": 834,
+   "title": "iPad B \u00b7 Studio"
+  },
+  "PadC.dc.html": {
+   "x": 2548,
+   "y": 2574,
+   "w": 1194,
+   "h": 834,
+   "title": "iPad C \u00b7 Daylight"
+  },
+  "PhoneEdit.dc.html": {
+   "x": 1410,
+   "y": 1330,
+   "w": 390,
+   "h": 844,
+   "title": "iPhone \u00b7 Edit tiles"
+  },
+  "Kit2.dc.html": {
+   "x": 0,
+   "y": 3870,
+   "w": 1500,
+   "h": 900,
+   "title": "v2 \u00b7 Analytics components"
+  },
+  "Phone2Practice.dc.html": {
+   "x": 0,
+   "y": 4890,
+   "w": 390,
+   "h": 844,
+   "title": "iPhone v2 \u00b7 Practice"
+  },
+  "Phone2Report.dc.html": {
+   "x": 470,
+   "y": 4890,
+   "w": 390,
+   "h": 844,
+   "title": "iPhone v2 \u00b7 Report"
+  },
+  "Phone2Replay.dc.html": {
+   "x": 940,
+   "y": 4890,
+   "w": 390,
+   "h": 844,
+   "title": "iPhone v2 \u00b7 Replay"
+  },
+  "Pad2Analysis.dc.html": {
+   "x": 0,
+   "y": 5854,
+   "w": 1194,
+   "h": 834,
+   "title": "iPad v2 \u00b7 Analysis"
+  },
+  "Pad2Picker.dc.html": {
+   "x": 1274,
+   "y": 5854,
+   "w": 1194,
+   "h": 834,
+   "title": "iPad v2 \u00b7 Tile picker"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "PhoneA.dc.html",
+  "PhoneB.dc.html",
+  "PhoneC.dc.html",
+  "PadA.dc.html",
+  "PadB.dc.html",
+  "PadC.dc.html",
+  "PhoneEdit.dc.html",
+  "Kit2.dc.html",
+  "Phone2Practice.dc.html",
+  "Phone2Report.dc.html",
+  "Phone2Replay.dc.html",
+  "Pad2Analysis.dc.html",
+  "Pad2Picker.dc.html"
+ ],
+ "notes": {
+  "t1": {
+   "x": 0,
+   "y": -260,
+   "text": "v1 \u00b7 bento looks",
+   "kind": "title1",
+   "maxW": 1500
+  },
+  "t2": {
+   "x": 0,
+   "y": 1100,
+   "text": "iPhone options",
+   "kind": "title1",
+   "maxW": 1500
+  },
+  "t3": {
+   "x": 0,
+   "y": 2340,
+   "text": "iPad options",
+   "kind": "title1",
+   "maxW": 3742
+  },
+  "t4": {
+   "x": 0,
+   "y": 3640,
+   "text": "v2 \u00b7 analytics language",
+   "kind": "title1",
+   "maxW": 3742
+  }
+ },
+ "designSystems": []
+}

@@ -1,0 +1,104 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-11-15T17:50:00Z"
+ },
+ "title": "Putter Lab: visual redesign options",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1500,
+   "h": 1010,
+   "title": "Design kit"
+  },
+  "PhoneA.dc.html": {
+   "x": 0,
+   "y": 1330,
+   "w": 390,
+   "h": 844,
+   "title": "iPhone A \u00b7 Fairway"
+  },
+  "PhoneB.dc.html": {
+   "x": 470,
+   "y": 1330,
+   "w": 390,
+   "h": 844,
+   "title": "iPhone B \u00b7 Studio"
+  },
+  "PhoneC.dc.html": {
+   "x": 940,
+   "y": 1330,
+   "w": 390,
+   "h": 844,
+   "title": "iPhone C \u00b7 Daylight"
+  },
+  "PadA.dc.html": {
+   "x": 0,
+   "y": 2574,
+   "w": 1194,
+   "h": 834,
+   "title": "iPad A \u00b7 Fairway"
+  },
+  "PadB.dc.html": {
+   "x": 1274,
+   "y": 2574,
+   "w": 1194,
+   "h": 834,
+   "title": "iPad B \u00b7 Studio"
+  },
+  "PadC.dc.html": {
+   "x": 2548,
+   "y": 2574,
+   "w": 1194,
+   "h": 834,
+   "title": "iPad C \u00b7 Daylight"
+  },
+  "PhoneEdit.dc.html": {
+   "x": 1410,
+   "y": 1330,
+   "w": 390,
+   "h": 844,
+   "title": "iPhone \u00b7 Edit tiles"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "PhoneA.dc.html",
+  "PhoneB.dc.html",
+  "PhoneC.dc.html",
+  "PadA.dc.html",
+  "PadB.dc.html",
+  "PadC.dc.html",
+  "PhoneEdit.dc.html"
+ ],
+ "notes": {
+  "t1": {
+   "x": 0,
+   "y": -260,
+   "text": "Putter Lab redesign",
+   "kind": "title1",
+   "maxW": 1500
+  },
+  "t2": {
+   "x": 0,
+   "y": 1100,
+   "text": "iPhone options",
+   "kind": "title1",
+   "maxW": 1500
+  },
+  "t3": {
+   "x": 0,
+   "y": 2340,
+   "text": "iPad options",
+   "kind": "title1",
+   "maxW": 3742
+  }
+ },
+ "designSystems": []
+}
