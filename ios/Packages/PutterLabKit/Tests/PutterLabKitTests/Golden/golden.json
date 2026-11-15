@@ -1,0 +1,802 @@
+{
+ "swings": {
+  "good": {
+   "opts": {
+    "backCm": 21,
+    "followCm": 20
+   },
+   "n": 717,
+   "s0": {
+    "acc": [
+     0,
+     0,
+     1
+    ],
+    "gyro": [
+     0,
+     0,
+     0
+    ]
+   },
+   "s100": {
+    "acc": [
+     0,
+     0,
+     1
+    ],
+    "gyro": [
+     0,
+     0,
+     0
+    ]
+   },
+   "s300": {
+    "acc": [
+     -0.04798916163543009,
+     0,
+     1.001086972112639
+    ],
+    "gyro": [
+     0,
+     0,
+     0
+    ]
+   },
+   "ends": 1,
+   "m": {
+    "backCm": 21.370991401906807,
+    "backS": 0.7050000000000005,
+    "fwdS": 0.349999999999999,
+    "tempo": 2.014285714285722,
+    "backPeakMs": 0.47650641153337386,
+    "impactMs": 0.9424382469227236,
+    "twistDeg": 0,
+    "topTwistDeg": 0,
+    "pathDeg": 0,
+    "zImpactCm": 0.24376241048178945,
+    "attackDeg": -0.6808818035083667,
+    "followCm": 19.722964853034767,
+    "vertCm": 0.5089541336349659,
+    "strokeS": 1.384999999999987,
+    "followPeakCm": 0.24376241048178945,
+    "traceLen": 74
+   }
+  },
+  "default": {
+   "opts": {},
+   "n": 720,
+   "s0": {
+    "acc": [
+     0,
+     0,
+     1
+    ],
+    "gyro": [
+     0,
+     0,
+     0
+    ]
+   },
+   "s100": {
+    "acc": [
+     0,
+     0,
+     1
+    ],
+    "gyro": [
+     0,
+     0,
+     0
+    ]
+   },
+   "s300": {
+    "acc": [
+     -0.034277972596735776,
+     0,
+     1.001142599086558
+    ],
+    "gyro": [
+     0,
+     0,
+     0
+    ]
+   },
+   "ends": 1,
+   "m": {
+    "backCm": 15.264993858504852,
+    "backS": 0.7050000000000005,
+    "fwdS": 0.349999999999999,
+    "tempo": 2.014285714285722,
+    "backPeakMs": 0.3403617225238385,
+    "impactMs": 0.6731701763733738,
+    "twistDeg": 0,
+    "topTwistDeg": 0,
+    "pathDeg": 0,
+    "zImpactCm": 0.2576819035309451,
+    "attackDeg": -0.9441294607724406,
+    "followCm": 14.925096768161234,
+    "vertCm": 0.5088331286168299,
+    "strokeS": 1.3999999999999866,
+    "followPeakCm": 0.2576819035309451,
+    "traceLen": 75
+   }
+  },
+  "arc12": {
+   "opts": {
+    "backCm": 21,
+    "followCm": 20,
+    "arcDeg": 12
+   },
+   "n": 717,
+   "s0": {
+    "acc": [
+     0,
+     0,
+     1
+    ],
+    "gyro": [
+     0,
+     0,
+     0
+    ]
+   },
+   "s100": {
+    "acc": [
+     0,
+     0,
+     1
+    ],
+    "gyro": [
+     0,
+     0,
+     0
+    ]
+   },
+   "s300": {
+    "acc": [
+     -0.04798916163543009,
+     -0.020637813900884493,
+     1.001086972112639
+    ],
+    "gyro": [
+     0,
+     0,
+     25.13527696793041
+    ]
+   },
+   "ends": 1,
+   "m": {
+    "backCm": 21.370991401906807,
+    "backS": 0.7050000000000005,
+    "fwdS": 0.349999999999999,
+    "tempo": 2.014285714285722,
+    "backPeakMs": 0.47650641153337386,
+    "impactMs": 0.9424382469227236,
+    "twistDeg": 0,
+    "topTwistDeg": 12,
+    "pathDeg": 0.1575784156110118,
+    "zImpactCm": 0.24376241048178945,
+    "attackDeg": -0.6808818035083667,
+    "followCm": 19.722964853034767,
+    "vertCm": 0.5089541336349659,
+    "strokeS": 1.384999999999987,
+    "followPeakCm": 0.24376241048178945,
+    "traceLen": 74
+   }
+  },
+  "faceLeft": {
+   "opts": {
+    "backCm": 21,
+    "followCm": 20,
+    "twistDeg": 2
+   },
+   "n": 717,
+   "s0": {
+    "acc": [
+     0,
+     0,
+     1
+    ],
+    "gyro": [
+     0,
+     0,
+     0
+    ]
+   },
+   "s100": {
+    "acc": [
+     0,
+     0,
+     1
+    ],
+    "gyro": [
+     0,
+     0,
+     0
+    ]
+   },
+   "s300": {
+    "acc": [
+     -0.04798916163543009,
+     0,
+     1.001086972112639
+    ],
+    "gyro": [
+     0,
+     0,
+     0
+    ]
+   },
+   "ends": 1,
+   "m": {
+    "backCm": 21.370991401906807,
+    "backS": 0.7050000000000005,
+    "fwdS": 0.349999999999999,
+    "tempo": 2.014285714285722,
+    "backPeakMs": 0.47650641153337386,
+    "impactMs": 0.9423242216285339,
+    "twistDeg": 2,
+    "topTwistDeg": 0,
+    "pathDeg": 1.0443888903205648e-16,
+    "zImpactCm": 0.24376241048178945,
+    "attackDeg": -0.6809641853846711,
+    "followCm": 19.7362714572019,
+    "vertCm": 0.5089541336349659,
+    "strokeS": 1.384999999999987,
+    "followPeakCm": 0.24376241048178945,
+    "traceLen": 74
+   }
+  },
+  "big": {
+   "opts": {
+    "backCm": 30,
+    "followCm": 29
+   },
+   "n": 718,
+   "s0": {
+    "acc": [
+     0,
+     0,
+     1
+    ],
+    "gyro": [
+     0,
+     0,
+     0
+    ]
+   },
+   "s100": {
+    "acc": [
+     0,
+     0,
+     1
+    ],
+    "gyro": [
+     0,
+     0,
+     0
+    ]
+   },
+   "s300": {
+    "acc": [
+     -0.06855594519347155,
+     0,
+     1.0011042142625282
+    ],
+    "gyro": [
+     0,
+     0,
+     0
+    ]
+   },
+   "ends": 1,
+   "m": {
+    "backCm": 30.529987717009703,
+    "backS": 0.7050000000000005,
+    "fwdS": 0.349999999999999,
+    "tempo": 2.014285714285722,
+    "backPeakMs": 0.680723445047677,
+    "impactMs": 1.3463403527467477,
+    "twistDeg": 0,
+    "topTwistDeg": 0,
+    "pathDeg": 0,
+    "zImpactCm": 0.24796825142686013,
+    "attackDeg": -0.47542495963719666,
+    "followCm": 28.602170515964797,
+    "vertCm": 0.5089164240776087,
+    "strokeS": 1.3899999999999868,
+    "followPeakCm": 0.24796825142686013,
+    "traceLen": 75
+   }
+  },
+  "rushed": {
+   "opts": {
+    "backCm": 21,
+    "followCm": 20,
+    "fwdS": 0.26
+   },
+   "n": 682,
+   "s0": {
+    "acc": [
+     0,
+     0,
+     1
+    ],
+    "gyro": [
+     0,
+     0,
+     0
+    ]
+   },
+   "s100": {
+    "acc": [
+     0,
+     0,
+     1
+    ],
+    "gyro": [
+     0,
+     0,
+     0
+    ]
+   },
+   "s300": {
+    "acc": [
+     -0.04798916163543009,
+     0,
+     1.000068391583966
+    ],
+    "gyro": [
+     0,
+     0,
+     0
+    ]
+   },
+   "ends": 1,
+   "m": {
+    "backCm": 21.370991401906807,
+    "backS": 0.7050000000000005,
+    "fwdS": 0.26000000000000023,
+    "tempo": 2.7115384615384612,
+    "backPeakMs": 0.47650641153337386,
+    "impactMs": 1.277211565402567,
+    "twistDeg": 0,
+    "topTwistDeg": 0,
+    "pathDeg": 0,
+    "zImpactCm": 0.19043873873995915,
+    "attackDeg": -0.5506372772354376,
+    "followCm": 20.307132405015864,
+    "vertCm": 0.5102595201680887,
+    "strokeS": 1.2099999999999906,
+    "followPeakCm": 0.19043873873995915,
+    "traceLen": 66
+   }
+  },
+  "bounce": {
+   "opts": {
+    "backCm": 21,
+    "followCm": 20,
+    "bounceCm": 5
+   },
+   "n": 717,
+   "s0": {
+    "acc": [
+     0,
+     0,
+     1
+    ],
+    "gyro": [
+     0,
+     0,
+     0
+    ]
+   },
+   "s100": {
+    "acc": [
+     0,
+     0,
+     1
+    ],
+    "gyro": [
+     0,
+     0,
+     0
+    ]
+   },
+   "s300": {
+    "acc": [
+     -0.04798916163543009,
+     0,
+     1.0108697211263895
+    ],
+    "gyro": [
+     0,
+     0,
+     0
+    ]
+   },
+   "ends": 1,
+   "m": {
+    "backCm": 21.370991401906807,
+    "backS": 0.7050000000000005,
+    "fwdS": 0.349999999999999,
+    "tempo": 2.014285714285722,
+    "backPeakMs": 0.47650641153337386,
+    "impactMs": 0.9424382469227236,
+    "twistDeg": 0,
+    "topTwistDeg": 0,
+    "pathDeg": 0,
+    "zImpactCm": 2.437624104817893,
+    "attackDeg": -6.777351452616804,
+    "followCm": 19.722964853034767,
+    "vertCm": 5.089541336349656,
+    "strokeS": 1.384999999999987,
+    "followPeakCm": 2.437624104817893,
+    "traceLen": 74
+   }
+  },
+  "path": {
+   "opts": {
+    "backCm": 21,
+    "followCm": 20,
+    "pathDeg": 1.5
+   },
+   "n": 717,
+   "s0": {
+    "acc": [
+     0,
+     0,
+     1
+    ],
+    "gyro": [
+     0,
+     0,
+     0
+    ]
+   },
+   "s100": {
+    "acc": [
+     0,
+     0,
+     1
+    ],
+    "gyro": [
+     0,
+     0,
+     0
+    ]
+   },
+   "s300": {
+    "acc": [
+     -0.04798916163543009,
+     0,
+     1.001086972112639
+    ],
+    "gyro": [
+     0,
+     0,
+     0
+    ]
+   },
+   "ends": 1,
+   "m": {
+    "backCm": 21.370991401906807,
+    "backS": 0.7050000000000005,
+    "fwdS": 0.349999999999999,
+    "tempo": 2.014285714285722,
+    "backPeakMs": 0.47650641153337386,
+    "impactMs": 0.9424382469227236,
+    "twistDeg": 1.5,
+    "topTwistDeg": 0,
+    "pathDeg": 1.488733033584436,
+    "zImpactCm": 0.24376241048178945,
+    "attackDeg": -0.6808818035083667,
+    "followCm": 19.722964853034764,
+    "vertCm": 0.5089541336349659,
+    "strokeS": 1.384999999999987,
+    "followPeakCm": 0.24376241048178945,
+    "traceLen": 74
+   }
+  }
+ },
+ "ladder": [
+  {
+   "roll": 1,
+   "rung": 1,
+   "misses": 0,
+   "done": false,
+   "event": "climb",
+   "ok": true,
+   "errM": 0,
+   "targetM": 1
+  },
+  {
+   "roll": 1.52,
+   "rung": 1,
+   "misses": 1,
+   "done": false,
+   "event": "short",
+   "ok": false,
+   "errM": -0.48,
+   "targetM": 2
+  },
+  {
+   "roll": 1.5,
+   "rung": 1,
+   "misses": 2,
+   "done": false,
+   "event": "short",
+   "ok": false,
+   "errM": -0.5,
+   "targetM": 2
+  },
+  {
+   "roll": 3.5,
+   "rung": 0,
+   "misses": 0,
+   "done": false,
+   "event": "drop-long",
+   "ok": false,
+   "errM": 1.5,
+   "targetM": 2
+  },
+  {
+   "roll": 2,
+   "rung": 0,
+   "misses": 1,
+   "done": false,
+   "event": "long",
+   "ok": false,
+   "errM": 1,
+   "targetM": 1
+  },
+  {
+   "roll": 2,
+   "rung": 0,
+   "misses": 2,
+   "done": false,
+   "event": "long",
+   "ok": false,
+   "errM": 1,
+   "targetM": 1
+  },
+  {
+   "roll": 0.5,
+   "rung": 0,
+   "misses": 3,
+   "done": false,
+   "event": "short",
+   "ok": false,
+   "errM": -0.5,
+   "targetM": 1
+  },
+  {
+   "roll": 0.5,
+   "rung": 0,
+   "misses": 4,
+   "done": false,
+   "event": "short",
+   "ok": false,
+   "errM": -0.5,
+   "targetM": 1
+  },
+  {
+   "roll": 1,
+   "rung": 1,
+   "misses": 0,
+   "done": false,
+   "event": "climb",
+   "ok": true,
+   "errM": 0,
+   "targetM": 1
+  },
+  {
+   "roll": 1.5,
+   "rung": 1,
+   "misses": 1,
+   "done": false,
+   "event": "short",
+   "ok": false,
+   "errM": -0.5,
+   "targetM": 2
+  }
+ ],
+ "plans": [
+  {
+   "in": {
+    "distanceM": 2,
+    "stimpFt": 10,
+    "alongPct": 0.5,
+    "crossPct": 1.8
+   },
+   "out": {
+    "feasible": true,
+    "aimRightDeg": 3.5378191620111465,
+    "offsetCm": 12.365037024456687,
+    "ballSpeedMs": 1.7779617384076118,
+    "playsLikeM": 2.1339063592373018,
+    "note": "An estimate from the slope under the phone. Real greens vary along the putt."
+   },
+   "words": [
+    "Aim 3.5° right of the hole, about 12 cm right at the hole.",
+    "Plays like 2.1 m on a flat green."
+   ]
+  },
+  {
+   "in": {
+    "distanceM": 3,
+    "stimpFt": 10,
+    "alongPct": -1,
+    "crossPct": -2
+   },
+   "out": {
+    "feasible": true,
+    "aimRightDeg": -5.295443460345268,
+    "offsetCm": -27.806095437100115,
+    "ballSpeedMs": 1.9414519086480144,
+    "playsLikeM": 2.621335922532944,
+    "note": "An estimate from the slope under the phone. Real greens vary along the putt."
+   },
+   "words": [
+    "Aim 5.3° left of the hole, about 28 cm left at the hole.",
+    "Plays like 2.6 m on a flat green."
+   ]
+  },
+  {
+   "in": {
+    "distanceM": 5,
+    "stimpFt": 11,
+    "alongPct": 1.5,
+    "crossPct": 0
+   },
+   "out": {
+    "feasible": true,
+    "aimRightDeg": 2.2351741790771482e-7,
+    "offsetCm": 0.0000019505574390228795,
+    "ballSpeedMs": 2.6951767846941945,
+    "playsLikeM": 6.004908640539069,
+    "note": "An estimate from the slope under the phone. Real greens vary along the putt."
+   },
+   "words": [
+    "Aim at the hole. No break.",
+    "Plays like 6.0 m on a flat green."
+   ]
+  },
+  {
+   "in": {
+    "distanceM": 4,
+    "stimpFt": 10,
+    "alongPct": 0.5,
+    "crossPct": 1.8,
+    "profile": [
+     {
+      "xM": 0,
+      "alongPct": 0.5,
+      "crossPct": 1.8
+     },
+     {
+      "xM": 2,
+      "alongPct": 0.8,
+      "crossPct": 2.8
+     }
+    ]
+   },
+   "out": {
+    "feasible": true,
+    "aimRightDeg": 5.723880305886269,
+    "offsetCm": 40.09369172842794,
+    "ballSpeedMs": 2.437049166858196,
+    "playsLikeM": 4.360738445720849,
+    "note": "An estimate from the slope under the phone. Real greens vary along the putt."
+   },
+   "words": [
+    "Aim 5.7° right of the hole, about 40 cm right at the hole.",
+    "Plays like 4.4 m on a flat green."
+   ]
+  }
+ ],
+ "roll": [
+  {
+   "v": 0.5,
+   "roll": 0.5455739644970414,
+   "back": 0.4786611589266107
+  },
+  {
+   "v": 1,
+   "roll": 2.1822958579881657,
+   "back": 0.6769291027352363
+  },
+  {
+   "v": 1.5,
+   "roll": 4.910165680473372,
+   "back": 0.8290654468706907
+  },
+  {
+   "v": 2,
+   "roll": 8.729183431952663,
+   "back": 0.9573223178532214
+  }
+ ],
+ "slope": [
+  {
+   "a": [
+    0.01,
+    0.02,
+    0.9998
+   ],
+   "b": [
+    -0.011,
+    -0.018,
+    0.9998
+   ],
+   "turn": 180,
+   "s": {
+    "alongPct": 1.9002727212446489,
+    "crossPct": -1.050020486146607,
+    "offsetDeg": 0.06404663272038212,
+    "totalPct": 2.1712613589175485
+   },
+   "words": [
+    "1.9% uphill",
+    "1.1% across, higher on the left"
+   ]
+  },
+  {
+   "a": [
+    0,
+    0.03,
+    0.9995
+   ],
+   "b": [
+    0,
+    -0.03,
+    0.9995
+   ],
+   "turn": 175,
+   "s": {
+    "alongPct": 3.001500750375187,
+    "crossPct": -0.13098947436020592,
+    "offsetDeg": 0.07505139748978638,
+    "totalPct": 3.004362815405768
+   },
+   "words": [
+    "3.0% uphill",
+    "0.1% across, higher on the left"
+   ]
+  }
+ ],
+ "arc": {
+  "fit": {
+   "arcDeg": 6.3,
+   "spreadDeg": 0.7,
+   "n": 6
+  },
+  "fit2": null,
+  "near": [
+   {
+    "d": 0,
+    "n": 0
+   },
+   {
+    "d": 1.4,
+    "n": 0
+   },
+   {
+    "d": 1.6,
+    "n": 3
+   },
+   {
+    "d": 4.4,
+    "n": 3
+   },
+   {
+    "d": 20,
+    "n": 21
+   },
+   {
+    "d": 30,
+    "n": 24
+   }
+  ]
+ }
+}

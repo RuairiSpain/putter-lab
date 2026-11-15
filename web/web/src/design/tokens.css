@@ -1,0 +1,68 @@
+:root {
+  --pl-paper: #ffffff;
+  --pl-surface: #f1f4f2;
+  --pl-line-strong: #6d7b74;
+  --pl-line: #c9d1cd;
+  --pl-ink: #0b1712;
+  --pl-muted: #44524b;
+  --pl-accent: #0a5a38;
+  --pl-good: #0e6b3a;
+  --pl-near: #7a4600;
+  --pl-miss: #a81f18;
+  --pl-invalid: #6b7772;
+  --pl-good-bg: #ddf2e4;
+  --pl-near-bg: #fce9c2;
+  --pl-miss-bg: #fadbd8;
+  --pl-invalid-bg: #e6e9e8;
+  --pl-radius: 12px;
+  --pl-gap: 12px;
+  --pl-font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --pl-tap: 48px;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --pl-paper: #0b120f;
+    --pl-surface: #17231d;
+    --pl-line-strong: #7e8e86;
+    --pl-line: #2f4038;
+    --pl-ink: #f2f7f4;
+    --pl-muted: #b4c3bb;
+    --pl-accent: #5fd99a;
+    --pl-good: #5fd99a;
+    --pl-near: #f2b44c;
+    --pl-miss: #ff9b93;
+    --pl-invalid: #93a39b;
+    --pl-good-bg: #12392a;
+    --pl-near-bg: #3d2f10;
+    --pl-miss-bg: #4a1f1c;
+    --pl-invalid-bg: #232d28;
+  }
+}
+:root[data-theme='dark'] {
+  --pl-paper: #0b120f;
+  --pl-surface: #17231d;
+    --pl-line-strong: #7e8e86;
+  --pl-line: #2f4038;
+  --pl-ink: #f2f7f4;
+  --pl-muted: #b4c3bb;
+  --pl-accent: #5fd99a;
+  --pl-good: #5fd99a;
+  --pl-near: #f2b44c;
+  --pl-miss: #ff9b93;
+  --pl-invalid: #93a39b;
+  --pl-good-bg: #12392a;
+  --pl-near-bg: #3d2f10;
+  --pl-miss-bg: #4a1f1c;
+  --pl-invalid-bg: #232d28;
+}
+@media (prefers-contrast: more) { :root { --pl-line: var(--pl-ink); --pl-line-strong: var(--pl-ink); } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--pl-paper); color: var(--pl-ink); font-family: var(--pl-font); line-height: 1.35; }
+button { font: inherit; color: inherit; }
+.pl-card { background: var(--pl-surface); border: 1px solid var(--pl-line); border-radius: var(--pl-radius); padding: 12px; container-type: inline-size; }
+.pl-card h3 { margin: 0 0 8px; font-size: 0.8rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--pl-muted); }
+.pl-caption { margin: 6px 0 0; font-size: 1rem; font-weight: 600; }
+.pl-sub { margin: 2px 0 0; font-size: 0.85rem; color: var(--pl-muted); }
+.pl-empty { padding: 24px 8px; text-align: center; color: var(--pl-muted); }
+.pl-good { color: var(--pl-good); } .pl-near { color: var(--pl-near); } .pl-miss { color: var(--pl-miss); } .pl-invalid { color: var(--pl-invalid); }

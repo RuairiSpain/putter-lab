@@ -1,0 +1,443 @@
+{
+  "$defs": {
+    "Flag": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "description": "Stable machine name, such as start_line, tempo, loft, decel, pace",
+          "type": "string"
+        },
+        "level": {
+          "description": "info, warn or error",
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "level",
+        "text"
+      ],
+      "type": "object"
+    },
+    "HistoryOut": {
+      "additionalProperties": false,
+      "properties": {
+        "sessions": {
+          "items": {
+            "$ref": "#/$defs/HistorySession"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "sessions"
+      ],
+      "type": "object"
+    },
+    "HistorySession": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "setup": {
+          "$ref": "#/$defs/Setup"
+        },
+        "strokes": {
+          "items": {
+            "$ref": "#/$defs/StrokeSummary"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "label",
+        "setup",
+        "strokes"
+      ],
+      "type": "object"
+    },
+    "PhaseTimes": {
+      "additionalProperties": false,
+      "properties": {
+        "start_ms": {
+          "type": "number"
+        },
+        "top_ms": {
+          "type": "number"
+        },
+        "impact_ms": {
+          "type": "number"
+        },
+        "end_ms": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "start_ms",
+        "top_ms",
+        "impact_ms",
+        "end_ms"
+      ],
+      "type": "object"
+    },
+    "Player": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "sessions": {
+          "items": {
+            "$ref": "#/$defs/HistorySession"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "sessions"
+      ],
+      "type": "object"
+    },
+    "RosterOut": {
+      "additionalProperties": false,
+      "properties": {
+        "players": {
+          "items": {
+            "$ref": "#/$defs/Player"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "players"
+      ],
+      "type": "object"
+    },
+    "Series": {
+      "additionalProperties": false,
+      "description": "Time series for one stroke. Time is in ms relative to impact, so strokes overlay directly.",
+      "properties": {
+        "t_ms": {
+          "items": {
+            "type": "number"
+          },
+          "type": "array"
+        },
+        "speed_m_s": {
+          "items": {
+            "type": "number"
+          },
+          "type": "array"
+        },
+        "accel_m_s2": {
+          "description": "Along-path acceleration from the speed profile, smoothed",
+          "items": {
+            "type": "number"
+          },
+          "type": "array"
+        },
+        "jerk_m_s3": {
+          "description": "Along-path jerk from the speed profile, smoothed",
+          "items": {
+            "type": "number"
+          },
+          "type": "array"
+        },
+        "face_yaw_deg": {
+          "description": "+ is left of the target line, zero at address",
+          "items": {
+            "type": "number"
+          },
+          "type": "array"
+        },
+        "face_pitch_deg": {
+          "description": "+ adds loft, zero at address",
+          "items": {
+            "type": "number"
+          },
+          "type": "array"
+        },
+        "face_roll_deg": {
+          "description": "Twist about the face normal, zero at address. + raises the left side seen from behind",
+          "items": {
+            "type": "number"
+          },
+          "type": "array"
+        },
+        "x_mm": {
+          "description": "Position along the target line, from address",
+          "items": {
+            "type": "number"
+          },
+          "type": "array"
+        },
+        "y_mm": {
+          "description": "Position across the target line, + left",
+          "items": {
+            "type": "number"
+          },
+          "type": "array"
+        },
+        "z_mm": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Head height above the set-up position, + up. Estimated from the accelerometer, about 3 mm of error"
+        },
+        "grip_x_mm": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Handle position along the target line, from address. Only with a grip sensor"
+        },
+        "grip_y_mm": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Handle position across the target line, + left. Only with a grip sensor"
+        }
+      },
+      "required": [
+        "t_ms",
+        "speed_m_s",
+        "accel_m_s2",
+        "jerk_m_s3",
+        "face_yaw_deg",
+        "face_pitch_deg",
+        "face_roll_deg",
+        "x_mm",
+        "y_mm"
+      ],
+      "type": "object"
+    },
+    "SessionOut": {
+      "additionalProperties": false,
+      "properties": {
+        "setup": {
+          "$ref": "#/$defs/Setup"
+        },
+        "units": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "strokes": {
+          "items": {
+            "$ref": "#/$defs/Stroke"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "setup",
+        "units",
+        "strokes"
+      ],
+      "type": "object"
+    },
+    "Setup": {
+      "additionalProperties": false,
+      "properties": {
+        "distance_m": {
+          "type": "number"
+        },
+        "stimp_ft": {
+          "type": "number"
+        },
+        "face_weight": {
+          "type": "number"
+        },
+        "make_tolerance_deg": {
+          "type": "number"
+        },
+        "cup_diameter_mm": {
+          "type": "number"
+        },
+        "ball_diameter_mm": {
+          "type": "number"
+        },
+        "pace_tolerance_m": {
+          "type": "number"
+        },
+        "tempo_band": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "dynamic_loft_band_deg": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        }
+      },
+      "required": [
+        "distance_m",
+        "stimp_ft",
+        "face_weight",
+        "make_tolerance_deg",
+        "cup_diameter_mm",
+        "ball_diameter_mm",
+        "pace_tolerance_m",
+        "tempo_band",
+        "dynamic_loft_band_deg"
+      ],
+      "type": "object"
+    },
+    "Stroke": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "valid": {
+          "type": "boolean"
+        },
+        "metrics": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "type": "object"
+        },
+        "derived": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "type": "object"
+        },
+        "flags": {
+          "items": {
+            "$ref": "#/$defs/Flag"
+          },
+          "type": "array"
+        },
+        "phases": {
+          "$ref": "#/$defs/PhaseTimes"
+        },
+        "series": {
+          "$ref": "#/$defs/Series"
+        },
+        "quality": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string"
+              }
+            ]
+          },
+          "default": {},
+          "type": "object"
+        }
+      },
+      "required": [
+        "id",
+        "valid",
+        "metrics",
+        "derived",
+        "flags",
+        "phases",
+        "series"
+      ],
+      "type": "object"
+    },
+    "StrokeSummary": {
+      "additionalProperties": false,
+      "description": "A stroke without its time series. Used for history, where only scalars are needed.",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "valid": {
+          "type": "boolean"
+        },
+        "metrics": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "type": "object"
+        },
+        "derived": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "type": "object"
+        }
+      },
+      "required": [
+        "id",
+        "valid",
+        "metrics",
+        "derived"
+      ],
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Root of the schema file. Only exists so every wire type is generated into TypeScript.",
+  "properties": {
+    "session": {
+      "$ref": "#/$defs/SessionOut"
+    },
+    "history": {
+      "$ref": "#/$defs/HistoryOut"
+    },
+    "roster": {
+      "$ref": "#/$defs/RosterOut"
+    }
+  },
+  "required": [
+    "session",
+    "history",
+    "roster"
+  ],
+  "title": "Contract",
+  "type": "object"
+}

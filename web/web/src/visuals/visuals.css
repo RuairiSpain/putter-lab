@@ -1,0 +1,42 @@
+figure { margin: 0; }
+.pl-axis { stroke: var(--pl-line); stroke-width: 0.6; }
+.pl-tick { fill: var(--pl-muted); font-size: 9px; font-family: var(--pl-font); }
+.pl-cup svg, .pl-gauge svg { width: 100%; height: auto; display: block; }
+.pl-gauge svg { max-width: 300px; margin: 0 auto; }
+.pl-cup-hole { fill: var(--pl-ink); opacity: 0.88; }
+.pl-cup-window { fill: none; stroke: var(--pl-paper); stroke-width: 1.2; stroke-dasharray: 3 3; }
+.pl-dot { cursor: pointer; }
+.pl-dot circle { stroke: var(--pl-paper); stroke-width: 1.5; }
+.pl-dot line { stroke: var(--pl-paper); stroke-width: 1.5; }
+.pl-dot-good circle { fill: var(--pl-good); }
+.pl-dot-near circle { fill: var(--pl-near); }
+.pl-dot-miss circle { fill: var(--pl-miss); }
+.pl-dot-invalid circle { fill: var(--pl-invalid); }
+.pl-dot.is-selected circle { stroke: var(--pl-ink); stroke-width: 2.5; }
+.pl-gauge-track { fill: none; stroke: var(--pl-line); stroke-width: 12; stroke-linecap: round; }
+.pl-gauge-zone { fill: none; stroke: var(--pl-good); stroke-width: 12; opacity: 0.85; }
+.pl-gauge-needle { stroke: var(--pl-ink); stroke-width: 4; stroke-linecap: round; }
+.pl-gauge-hub { fill: var(--pl-ink); }
+.pl-gauge-mean { stroke: var(--pl-accent); stroke-width: 3; }
+.pl-gauge-hist { stroke: var(--pl-muted); stroke-width: 1.5; opacity: 0.45; }
+.pl-tempo-row { display: grid; grid-template-columns: 4.5rem 1fr 4rem; align-items: center; gap: 8px; margin: 6px 0; }
+.pl-tempo-label, .pl-tempo-val { font-size: 0.85rem; color: var(--pl-muted); }
+.pl-tempo-val { text-align: right; font-variant-numeric: tabular-nums; }
+.pl-tempo-track, .pl-pace-track { position: relative; height: 18px; background: var(--pl-line); border-radius: 9px; overflow: hidden; }
+.pl-tempo-bar { position: absolute; inset: 0 auto 0 0; background: var(--pl-accent); border-radius: 9px; }
+.pl-tempo-bar.is-forward { background: var(--pl-ink); }
+.pl-tempo-target { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--pl-good) 28%, transparent); border-inline: 2px solid var(--pl-good); z-index: 3; pointer-events: none; }
+.pl-tempo-track .pl-tempo-bar { z-index: 2; }
+.pl-pace-zone { position: absolute; left: 30%; width: 40%; top: 0; bottom: 0; background: var(--pl-good-bg); }
+.pl-pace-marker { position: absolute; top: -2px; bottom: -2px; width: 6px; margin-left: -3px; background: var(--pl-ink); border-radius: 3px; }
+.pl-pace-ends { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--pl-muted); margin-top: 2px; }
+.pl-strip { list-style: none; margin: 0; padding: 0; display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scroll-snap-type: x proximity; }
+.pl-tile { min-width: var(--pl-tap); min-height: var(--pl-tap); border-radius: 10px; border: 2px solid transparent; display: grid; place-items: center; padding: 4px 8px; cursor: pointer; scroll-snap-align: start; background: var(--pl-paper); }
+.pl-tile-n { font-size: 0.75rem; color: var(--pl-muted); }
+.pl-tile-g { font-size: 1.05rem; font-weight: 700; }
+.pl-tile-good { background: var(--pl-good-bg); color: var(--pl-good); }
+.pl-tile-near { background: var(--pl-near-bg); color: var(--pl-near); }
+.pl-tile-miss { background: var(--pl-miss-bg); color: var(--pl-miss); }
+.pl-tile-invalid { background: var(--pl-invalid-bg); color: var(--pl-invalid); }
+.pl-tile.is-selected { border-color: var(--pl-ink); }
+.pl-tile:focus-visible, .pl-dot:focus-visible { outline: 3px solid var(--pl-accent); outline-offset: 2px; }
