@@ -1,6 +1,7 @@
 import { analyse, split, mean, openClosed } from './metrics.js';
 import { learn, step, canvasFor, draw, demux, decode } from './track.js';
 import { simulate } from './sim.js';
+import { Live } from './live.js';
 import { report, colour } from './charts.js';
 
 const $ = id => document.getElementById(id);
@@ -59,8 +60,8 @@ function render() {
   $('cards').innerHTML = putts.length ? report(sel.map(i => putts[i]), sel, { hand: $('hand').value, fmtV, fmtL }) : '<p>No putts yet.</p>';
 
   const url = p?.url;
-  $('stage').hidden = !url && !taps && !liveStream; $('controls').hidden = !url;
-  if (url && video.dataset.url !== url) { video.srcObject = null; video.src = video.dataset.url = url; }
+  $('stage').hidden = !url && !taps && !liveStream && !cam; $('controls').hidden = !url || !!cam;
+  if (url && !cam && video.dataset.url !== url) { video.srcObject = null; video.src = video.dataset.url = url; }
   timeline();
   paint();
 }
@@ -77,7 +78,7 @@ $('clear').onclick = () => { if (confirm('Delete all putts?')) { putts = []; cur
 // Jump the replay to the start of the chosen putt.
 function seek() {
   const p = putts[current];
-  if (p?.url) video.currentTime = Math.max(0, p.fileImpact - (p.tImpact - p.tStart) / p.timeScale);
+  if (p?.url && !cam) video.currentTime = Math.max(0, p.fileImpact - (p.tImpact - p.tStart) / p.timeScale);
 }
 
 function timeline() {
@@ -104,6 +105,7 @@ function paint() {
   const h = video.videoHeight;
   if (overlay.width !== w) { overlay.width = w; overlay.height = h; }
   ov.clearRect(0, 0, w, h);
+  if (cam) return cam.live.draw(ov, w / cam.ctx.canvas.width);
   if (liveStream) { ov.strokeStyle = '#fff'; ov.lineWidth = 2; ov.setLineDash([12, 8]); ov.beginPath(); ov.moveTo(0, h / 2); ov.lineTo(w, h / 2); ov.stroke(); ov.setLineDash([]); return; }
   if (taps) { ov.fillStyle = '#ff0'; taps.points.forEach(q => { ov.beginPath(); ov.arc(q.x * w / taps.ctx.canvas.width, q.y * w / taps.ctx.canvas.width, 6, 0, 7); ov.fill(); }); return; }
   if (!p?.url) return;
@@ -133,6 +135,64 @@ function paint() {
   L(at(0), ang(p.face, 250), '#ffe600', 2.5);
   L(at(0), ang(p.ballDir, 400), '#ff3b30', 2.5);
 }
+
+// Live mode: recognise the ball and face while the camera runs.
+let cam = null;
+function beep() {
+  const o = cam.audio.createOscillator(), g = cam.audio.createGain();
+  o.frequency.value = 1200; g.gain.value = 0.3;
+  o.connect(g).connect(cam.audio.destination); o.start(); o.stop(cam.audio.currentTime + 0.18);
+}
+function stopLive() {
+  if (!cam) return;
+  cam.stopped = true;
+  cam.stream.getTracks().forEach(t => t.stop());
+  cam.audio.close(); cam = null; $('fpsnow').textContent = '';
+  overlay.onclick = null; video.srcObject = null;
+  $('live').textContent = 'Live'; status('Live mode stopped.');
+  render();
+}
+$('live').onclick = async () => {
+  if (cam) return stopLive();
+  if (recorder) return;
+  const audio = new AudioContext();                        // must be created by a touch on iPhone
+  audio.resume();
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 120 } } });
+  } catch { audio.close(); return status('Camera not available. Allow camera access, over HTTPS.'); }
+  video.removeAttribute('src'); delete video.dataset.url; video.srcObject = stream;
+  await video.play();
+  const ctx = canvasFor(video.videoWidth, video.videoHeight);
+  const me = cam = { stream, audio, ctx, stopped: false, frames: 0, since: performance.now(), fps: 0 };
+  me.live = new Live({
+    mode, hand: $('hand').value, zeroAtAddress: $('zero').checked, onReady: beep, onStatus: status,
+    onPutt: m => {
+      putts = putts.filter(p => !p.demo);
+      putts.push({ ...m, mode, live: true }); current = putts.length - 1; save(); render();
+    }
+  });
+  overlay.onclick = e => {
+    const box = overlay.getBoundingClientRect(), c = ctx.canvas;
+    me.live.tap({ x: (e.clientX - box.left) / box.width * c.width, y: (e.clientY - box.top) / box.height * c.height }, ctx);
+  };
+  $('live').textContent = 'Stop live';
+  render();
+  const next = cb => video.requestVideoFrameCallback ? video.requestVideoFrameCallback(cb) : requestAnimationFrame(now => cb(now, { mediaTime: video.currentTime }));
+  let last = -1;
+  const loop = (now, meta) => {
+    if (me.stopped) return;
+    if (meta.mediaTime !== last) {
+      last = meta.mediaTime;
+      ctx.drawImage(video, 0, 0, ctx.canvas.width, ctx.canvas.height);
+      try { me.live.frame(ctx, meta.mediaTime || now / 1000); } catch (err) { status(err.message); me.live.reset(); }
+      paint();
+      if (++me.frames === 30) { me.fps = 30000 / (performance.now() - me.since); me.frames = 0; me.since = performance.now(); $('fpsnow').textContent = `Analysing ${me.fps.toFixed(0)} frames a second`; }
+    }
+    next(loop);
+  };
+  next(loop);
+};
 
 video.onloadeddata = paint;
 video.onseeked = paint;
@@ -212,6 +272,7 @@ async function addClip(file) {
 }
 
 $('file').onchange = async e => {
+  stopLive();
   for (const file of [...e.target.files]) {
     try { await addClip(file); save(); }
     catch (err) { taps = null; status(err.message); }
@@ -239,6 +300,7 @@ $('demo').onclick = () => {
 let liveStream = null, recorder = null;
 $('record').onclick = async () => {
   if (recorder) return recorder.stop();
+  stopLive();
   try {
     liveStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 240 } } });
   } catch { return status('Camera not available. Allow camera access, over HTTPS.'); }
@@ -252,7 +314,7 @@ $('record').onclick = async () => {
   recorder.onstop = async () => {
     liveStream.getTracks().forEach(t => t.stop());
     liveStream = null; recorder = null; video.srcObject = null;
-    $('record').textContent = 'Live record';
+    $('record').textContent = 'Record';
     try { await addClip(new Blob(chunks, { type: chunks[0].type })); save(); }
     catch (err) { taps = null; status(err.message); }
     render();

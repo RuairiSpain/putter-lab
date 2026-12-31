@@ -12,7 +12,7 @@ section{padding:0 12px 24px;max-width:900px;margin:auto}
 .primary{background:var(--accent);color:#fff}
 #scrub{flex:1;min-width:0}
 #count{width:5em}
-#status{color:var(--mute);margin:6px 0}
+#status{margin:6px 0;font-weight:600}#fpsnow{color:var(--mute);margin:0;font-size:12px}
 .metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .metrics div{background:var(--card);border-radius:10px;padding:6px;text-align:center;min-width:0}
 .metrics small,.metrics em{display:block;color:var(--mute);font-size:11px;font-style:normal}

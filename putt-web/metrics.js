@@ -5,10 +5,12 @@ export const mean = a => a.reduce((s, v) => s + v, 0) / a.length;
 export const sd = a => a.length < 2 ? 0 : Math.sqrt(mean(a.map(v => (v - mean(a)) ** 2)));
 
 // Local quadratic fit around index i: smoothed value and first derivative.
-function fit(t, y, i, half, lo = 0, hi = t.length - 1) {
+function fit(t, y, i, half, lo = 0, hi = t.length - 1, min = 5) {
   let a = i, b = i;
   while (a > lo && t[i] - t[a - 1] <= half) a--;
   while (b < hi && t[b + 1] - t[i] <= half) b++;
+  // At 30 or 60 fps, or with dropped frames, the time window alone holds too few points.
+  while (b - a + 1 < min && (a > lo || b < hi)) { if (a > lo) a--; if (b < hi && b - a + 1 < min) b++; }
   let n = 0, s1 = 0, s2 = 0, s3 = 0, s4 = 0, q0 = 0, q1 = 0, q2 = 0;
   for (let k = a; k <= b; k++) {
     const x = t[k] - t[i], x2 = x * x;
