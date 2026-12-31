@@ -32,8 +32,8 @@ function blob(ctx, cx, cy, radius, match) {
 const bright = thr => (r, g, b) => 0.299 * r + 0.587 * g + 0.114 * b > thr;
 const like = c => (r, g, b) => (r - c[0]) ** 2 + (g - c[1]) ** 2 + (b - c[2]) ** 2 < 80 ** 2;
 
-/** Learn the ball and two markers from the tapped points [ball, markerA, markerB]. */
-export function learn(ctx, [ball, a, b], mode = 'dots') {
+/** Learn what the ball looks like from a point near its middle. */
+export function learnBall(ctx, ball) {
   const lum = d => 0.299 * d[0] + 0.587 * d[1] + 0.114 * d[2];
   const around = ctx.getImageData(Math.max(0, ball.x - 45), Math.max(0, ball.y - 45), 90, 90).data;
   let lo = 255, hi = 0;
@@ -44,8 +44,13 @@ export function learn(ctx, [ball, a, b], mode = 'dots') {
   const bb = blob(ctx, ball.x, ball.y, 45, bright(thr));
   if (!bb || bb.edge || bb.area < 60) throw new Error('Ball not found. Tap its centre on a darker surface.');
   const ballModel = { pos: bb, last: bb, start: bb, area: bb.area, match: bright(thr), r: Math.sqrt(bb.area / Math.PI) * 4 };
-  const ballPx = 2 * Math.sqrt(bb.area / Math.PI);
-  if (mode === 'face') return { ball: ballModel, face: learnFace(grey(ctx), a, b, bb, ballPx / 2), ballPx };
+  return { ball: ballModel, ballPx: 2 * Math.sqrt(bb.area / Math.PI) };
+}
+
+/** Learn the ball and two markers from the tapped points [ball, markerA, markerB]. */
+export function learn(ctx, [ball, a, b], mode = 'dots') {
+  const { ball: ballModel, ballPx } = learnBall(ctx, ball);
+  if (mode === 'face') return { ball: ballModel, face: learnFace(grey(ctx), a, b, ballModel.pos, ballPx / 2), ballPx };
   const marker = p => {
     const c = ctx.getImageData(p.x - 2, p.y - 2, 5, 5).data;
     const col = [0, 1, 2].map(k => { let s = 0; for (let i = k; i < c.length; i += 4) s += c[i]; return s / 25; });

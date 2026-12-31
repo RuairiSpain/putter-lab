@@ -1,47 +1,82 @@
 // Frame-by-frame state machine for Live mode. It has no camera or page code.
-import { findBall, findFace, findDots } from './detect.js';
-import { learn, step } from './track.js';
-import { grey } from './facetrack.js';
+import { fitBall, background, exposure, ballThere, findPutter } from './detect.js';
+import { learnBall, step } from './track.js';
+import { grey, learnFace } from './facetrack.js';
 import { analyse, BALL_MM } from './metrics.js';
 
 export const PHASE_COLOUR = { back: '#ffffff', forward: '#ffe600', impact: '#ff2d20', follow: '#20e0c0' };
+const RED = '#ff2d20', GREEN = '#22dd55';
 const MESSAGE = {
-  search: 'Looking for the ball…', ball: 'Ball found. Put the putter face behind it.',
-  settle: 'Face found. Hold still…', ready: 'Ready. Make your stroke.', back: 'Backswing', forward: 'Forward swing', follow: 'Follow-through'
+  search: 'Keep the putter out of view and tap the middle of the ball.',
+  aim: 'Bring the putter face up behind the ball.',
+  hold: 'Lined up. Hold still…', ready: 'Ready. Make your stroke.', back: 'Backswing', forward: 'Forward swing', follow: 'Follow-through'
 };
 
 export class Live {
-  /** opts: {mode:'dots'|'face', hand, zeroAtAddress, onReady(), onPutt(metrics), onStatus(text)} */
+  /** opts: {hand, zeroAtAddress, onReady(), onPutt(metrics), onStatus(text)} */
   constructor(opts) { this.o = opts; this.reset(); }
 
   reset() {
-    this.state = 'search'; this.since = null; this.ball = null; this.models = null;
-    this.frames = []; this.lines = []; this.impact = null; this.taps = null; this.seen = 0;
+    this.state = 'search'; this.since = null; this.bg = null; this.models = null; this.head = null;
+    this.frames = []; this.lines = []; this.impact = null; this.pending = null; this.face = null; this.seen = 0;
     this.say(MESSAGE.search);
   }
 
   say(text) { if (text !== this.text) { this.text = text; this.o.onStatus(text); } }
   go(state, t) { this.state = state; this.since = t; this.say(MESSAGE[state]); }
 
-  /** Point touched on screen, in processing pixels. */
-  tap(p, ctx) {
-    if (!this.taps) return;
-    this.taps.push(p);
-    if (this.state === 'search') { this.ball = { x: p.x, y: p.y, r: 20 }; this.taps = null; this.seen = 0; this.forced = true; return this.go('ball', this.now); }
-    if (this.taps.length < 2) return this.say('Now touch the other end.');
-    const [a, b] = this.taps, side = Math.sign((a.x + b.x) / 2 - this.ball.x) || -1;
-    this.taps = null;
-    this.lock(ctx, { a, b, side }, this.now);
+  /** Point touched on screen, in processing pixels. Handled on the next frame. */
+  tap(p) { if (!['back', 'forward', 'follow'].includes(this.state)) this.pending = p; }
+
+  place(ctx, tap, t) {
+    const img = grey(ctx), ball = fitBall(img, tap);
+    let learned;
+    try { learned = ball && learnBall(ctx, { x: Math.round(ball.x), y: Math.round(ball.y) }); } catch {}
+    if (!learned) return this.say('No ball found there. Tap its middle again, in good light.');
+    this.reset();
+    this.models = { ball: learned.ball, ballPx: 2 * ball.r };
+    this.bg = background(img.rgba, img.w, img.h, ball);
+    this.home = { x: learned.ball.pos.x, y: learned.ball.pos.y };
+    this.go('aim', t);
   }
 
-  lock(ctx, found, t) {
+  /** Where a face sits against the ball, in ball radii: gap in front, and offset along the face. */
+  fit(a, b) {
+    const c = this.bg.ball, len = Math.hypot(b.x - a.x, b.y - a.y), t = { x: (b.x - a.x) / len, y: (b.y - a.y) / len };
+    const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    const gap = (Math.abs((c.x - mid.x) * t.y - (c.y - mid.y) * t.x) - c.r) / c.r;
+    const offset = ((c.x - mid.x) * t.x + (c.y - mid.y) * t.y) / c.r * Math.sign(t.y || 1);
+    const tilt = Math.abs(Math.atan2(t.x, Math.abs(t.y))) * 180 / Math.PI;
+    return { gap, offset, tilt, ok: k => gap > -0.35 * k && gap < 0.7 * k && Math.abs(offset) < 0.45 * k && tilt < 12 * k };
+  }
+
+  /** Watch the putter come in until its face is close behind the ball and centred on it. */
+  aim(ctx, d, t) {
+    if (!ballThere(this.bg, d)) {
+      this.face = null; this.seen = 0;
+      // Leave the last message up for a moment, so "Putt measured" can be read.
+      if (t - this.since > 2) this.say('Put the ball back on the circle, or tap it where it is now.');
+      return;
+    }
+    const found = findPutter(this.bg, d);
+    this.face = found;
+    if (!found) { this.seen = 0; return this.say(MESSAGE.aim); }
+    const f = this.fit(found.a, found.b);
+    if (!f.ok(1)) {
+      this.seen = 0;
+      // Screen directions: offset > 0 means the ball is below the middle of the face.
+      if (Math.abs(f.offset) >= 0.45) return this.say(`Move the putter ${f.offset > 0 ? 'down' : 'up'} the screen.`);
+      if (f.gap >= 0.7) return this.say('Closer to the ball.');
+      return this.say('Square the face to the dashed line.');
+    }
+    if (++this.seen < 3) return;
+    this.seen = 0;
     try {
-      this.models = learn(ctx, [this.ball, found.a, found.b].map(p => ({ x: Math.round(p.x), y: Math.round(p.y) })), this.o.mode);
-    } catch (e) { this.seen = 0; this.since = t; return this.say(e.message); }
+      this.models.face = learnFace(grey(ctx), found.a, found.b, this.bg.ball, this.bg.ball.r);
+    } catch (e) { return this.say(e.message); }
     this.target = { x: -found.side, y: 0 };                    // play away from the face side
-    this.home = { x: this.models.ball.pos.x, y: this.models.ball.pos.y };
-    this.address = null; this.frames = []; this.still = null; this.taps = null;
-    this.go('settle', t);
+    this.head = null; this.frames = []; this.still = null; this.lostSince = null; this.previous = null;
+    this.go('hold', t);
   }
 
   angle(a, b) {
@@ -55,20 +90,28 @@ export class Live {
   /** ctx holds the current frame at processing size. t is in seconds. */
   frame(ctx, t) {
     this.now = t;
-    if (this.state === 'search') return this.search(ctx, t);
-    if (this.state === 'ball') return this.face(ctx, t);
+    if (this.pending) { const p = this.pending; this.pending = null; return this.place(ctx, p, t); }
+    if (this.state === 'search') return;
+    const d = ctx.getImageData(0, 0, ctx.canvas.width, ctx.canvas.height).data;
+    exposure(this.bg, d);
+    if (this.state === 'aim') return this.aim(ctx, d, t);
     const r = { t, ...step(ctx, this.models) };
+    const atSpot = ballThere(this.bg, d);
+    const resting = this.state === 'hold' || this.state === 'ready';
+    // A face this close can merge with the ball and confuse the ball tracker, so trust the picture of the spot.
+    if (resting && atSpot) r.ball = { ...this.home };
     this.ballSeen = !!r.ball;
     this.frames.push(r);
     while (this.frames.length && t - this.frames[0].t > 6) this.frames.shift();
     const ppm = this.models.ballPx / BALL_MM;
     const head = r.a && r.b && { x: (r.a.x + r.b.x) / 2, y: (r.a.y + r.b.y) / 2, a: r.a, b: r.b, angle: 0 };
     if (head) { head.angle = this.angle(r.a, r.b); this.head = head; this.lostSince = null; }
-    else if ((this.lostSince ??= t) && t - this.lostSince > 3) return this.reset();
-    const moved = r.ball && Math.hypot(r.ball.x - this.home.x, r.ball.y - this.home.y) > this.models.ballPx * 0.3;
+    else if ((this.lostSince ??= t) && t - this.lostSince > 1) return this.abandon(t, 'Lost the putter. Bring it back behind the ball.');
+    const away = r.ball && Math.hypot(r.ball.x - this.home.x, r.ball.y - this.home.y) > this.models.ballPx * 0.3;
+    const moved = resting ? !atSpot : away;
 
-    if (this.state === 'settle') {
-      if (!head || !r.ball || moved) { this.still = null; return; }
+    if (this.state === 'hold') {
+      if (!head || moved || !this.fit(head.a, head.b).ok(1.4)) return this.abandon(t);
       if (!this.still || Math.hypot(head.x - this.still.x, head.y - this.still.y) > 3 * ppm) this.still = { ...head, t };
       else if (t - this.still.t > 0.5) {
         this.address = head; this.addressAngle = 0;
@@ -85,21 +128,22 @@ export class Live {
     };
 
     if (this.state === 'ready') {
-      if (moved) return this.go('settle', t);                   // ball nudged before the stroke
+      // Ball nudged, or the putter moved off line without starting a backswing.
+      if (moved || (head && s > -5 && !this.fit(head.a, head.b).ok(1.8))) return this.abandon(t);
       if (s !== null && s < -10) { this.lines = []; this.impact = null; this.result = null; this.min = s; this.turnedAt = t; this.go('back', t); addLine('back'); }
     } else if (this.state === 'back') {
       if (s !== null) {
         if (s < this.min) { this.min = s; this.top = head; this.turnedAt = t; }
         if (s > this.min + 6 && this.min < -20) { this.gone = 0; this.go('forward', t); addLine('forward'); } else addLine('back');
       }
-      if (moved || t - this.since > 4) this.abandon(t);
+      if (away || t - this.since > 4) this.abandon(t, 'No ball struck. Back to address.');
     } else if (this.state === 'forward') {
       // A fast ball can jump out of the tracker, so vanishing as the head arrives also counts.
       this.gone = !r.ball && s !== null && s > -this.models.ballPx / ppm ? this.gone + 1 : 0;
-      if (moved || this.gone > 2) {
+      if (away || this.gone > 2) {
         this.impact = { ...(this.previous || head || this.head), phase: 'impact' };
         this.max = s ?? 0; this.maxAt = t; this.go('follow', t);
-      } else { addLine('forward'); if (t - this.since > 2) this.abandon(t); }
+      } else { addLine('forward'); if (t - this.since > 2) this.abandon(t, 'No ball struck. Back to address.'); }
     } else if (this.state === 'follow') {
       if (s !== null && s > this.max + 1) { this.max = s; this.maxAt = t; addLine('follow'); }
       if (t - this.maxAt > 0.3 || t - this.since > 1.2) this.finish(t);
@@ -107,7 +151,7 @@ export class Live {
     if (head) this.previous = head;
   }
 
-  abandon(t) { this.lines = []; this.frames = []; this.still = null; this.go('settle', t); this.say('No ball struck. Back to address.'); }
+  abandon(t, why) { this.lines = []; this.frames = []; this.still = null; this.head = null; this.go('aim', t); if (why) this.say(why); }
 
   finish(t) {
     try {
@@ -121,40 +165,12 @@ export class Live {
       this.say('Putt measured. Put a ball back on the spot.');
     } catch (e) { this.say(`Not measured: ${e.message}`); }
     // Keep the lines on screen until the next backswing.
-    this.frames = []; this.still = null; this.previous = null; this.state = 'settle'; this.since = t;
-  }
-
-  search(ctx, t) {
-    const b = findBall(ctx);
-    if (b && this.ball && Math.hypot(b.x - this.ball.x, b.y - this.ball.y) < 4) this.seen++; else this.seen = 0;
-    this.ball = b;
-    if (this.seen >= 4) { this.seen = 0; this.taps = null; this.go('ball', t); }
-    else if (t - (this.since ??= t) > 6 && !this.taps) { this.taps = []; this.say('Cannot find the ball. Touch it on the screen.'); }
-  }
-
-  face(ctx, t) {
-    const b = findBall(ctx);
-    if (b && Math.hypot(b.x - this.ball.x, b.y - this.ball.y) < b.r) this.ball = b;
-    const found = this.o.mode === 'dots' ? findDots(ctx, this.ball) : findFace(grey(ctx), ctx.getImageData(0, 0, ctx.canvas.width, ctx.canvas.height).data, this.ball);
-    const same = found && this.last && Math.hypot(found.a.x - this.last.a.x, found.a.y - this.last.a.y) < 6
-      && Math.hypot(found.b.x - this.last.b.x, found.b.y - this.last.b.y) < 6;
-    this.seen = same ? this.seen + 1 : 0;
-    this.last = found;
-    if (this.seen >= 5) { this.seen = 0; return this.lock(ctx, found, t); }
-    if (t - this.since > 6 && !this.taps) {
-      this.taps = [];
-      this.say(this.o.mode === 'dots' ? 'Cannot find the dots. Touch one dot, then the other.' : 'Cannot find the face. Touch one end of its front edge.');
-    }
+    this.frames = []; this.still = null; this.previous = null; this.head = null; this.face = null; this.state = 'aim'; this.since = t;
   }
 
   /** Draw on a canvas that is k times the processing size. */
   draw(g, k) {
     const u = g.canvas.width / 960;
-    // Crosshair for placing the ball, and the target line that angles are measured against.
-    const cx = g.canvas.width / 2, cy = g.canvas.height / 2;
-    g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = u; g.setLineDash([10 * u, 8 * u]);
-    g.beginPath(); g.moveTo(0, cy); g.lineTo(g.canvas.width, cy); g.moveTo(cx, cy - 60 * u); g.lineTo(cx, cy + 60 * u); g.stroke();
-    g.setLineDash([]);
     const line = (l, colour, width, extend = 0) => {
       const dx = (l.b.x - l.a.x) * extend, dy = (l.b.y - l.a.y) * extend;
       g.strokeStyle = colour; g.lineWidth = width * u; g.beginPath();
@@ -165,20 +181,27 @@ export class Live {
       g.fillText(text, l.x * k - 20 * u, Math.min(l.a.y, l.b.y) * k - 12 * u);
     };
     const signed = v => `${v >= 0 ? '+' : ''}${v.toFixed(1)}°`;
-    const ball = this.state === 'search' ? null : this.state === 'ball' ? this.ball : this.models.ball.pos;
-    if (ball && (this.state === 'ball' || this.ballSeen)) {
-      const r = this.models && this.state !== 'ball' ? this.models.ballPx / 2 : ball.r;
-      g.strokeStyle = this.state === 'ball' || this.state === 'settle' ? '#ff2d20' : '#22dd55';
-      g.lineWidth = 4 * u; g.beginPath(); g.arc(ball.x * k, ball.y * k, (r + 5) * k, 0, 7); g.stroke();
-    }
+    // Ball centre line: the line angles are measured against. Mid screen until the ball is tapped.
+    const y = this.bg ? this.bg.ball.y * k : g.canvas.height / 2;
+    g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = u; g.setLineDash([10 * u, 8 * u]);
+    g.beginPath(); g.moveTo(0, y); g.lineTo(g.canvas.width, y); g.stroke();
+    g.setLineDash([]);
+    if (!this.bg) return;
+    const ready = ['ready', 'back', 'forward', 'follow'].includes(this.state);
+    const ball = this.state === 'follow' && this.ballSeen ? this.models.ball.pos : this.bg.ball;
+    g.strokeStyle = ready ? GREEN : RED; g.lineWidth = 4 * u;
+    g.beginPath(); g.arc(ball.x * k, ball.y * k, (this.bg.ball.r + 2) * k, 0, 7); g.stroke();
     for (const l of this.lines) line(l, PHASE_COLOUR[l.phase], 1.5);
     if (this.impact) { line(this.impact, PHASE_COLOUR.impact, 4, 0.25); label(this.impact, PHASE_COLOUR.impact, `impact ${signed(this.impact.angle)}`); }
-    if (['settle', 'ready', 'back', 'forward'].includes(this.state) && this.head && !this.lostSince) {
+    // The face now: from the picture difference while aiming, from the tracker once locked.
+    const now = this.state === 'aim' ? this.face : this.lostSince ? null : this.head;
+    if (now && this.state !== 'follow') {
       const c = this.state === 'forward' ? PHASE_COLOUR.forward : PHASE_COLOUR.back;
-      line(this.head, c, 3, 0.15);
-      if (!this.impact) label(this.head, c, signed(this.head.angle));
+      line(now, c, 3, 0.15);
+      // Centre mark, to line up with the dashed line.
+      const x = (now.a.x + now.b.x) / 2 * k, my = (now.a.y + now.b.y) / 2 * k;
+      g.fillStyle = c; g.beginPath(); g.arc(x, my, 5 * u, 0, 7); g.fill();
+      if (now === this.head && !this.impact) label(now, c, signed(now.angle));
     }
-    g.fillStyle = '#fff';
-    for (const p of this.taps || []) { g.beginPath(); g.arc(p.x * k, p.y * k, 6 * u, 0, 7); g.fill(); }
   }
 }

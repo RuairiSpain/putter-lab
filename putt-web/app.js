@@ -166,15 +166,15 @@ $('live').onclick = async () => {
   const ctx = canvasFor(video.videoWidth, video.videoHeight);
   const me = cam = { stream, audio, ctx, stopped: false, frames: 0, since: performance.now(), fps: 0 };
   me.live = new Live({
-    mode, hand: $('hand').value, zeroAtAddress: $('zero').checked, onReady: beep, onStatus: status,
+    hand: $('hand').value, zeroAtAddress: $('zero').checked, onReady: beep, onStatus: status,
     onPutt: m => {
       putts = putts.filter(p => !p.demo);
-      putts.push({ ...m, mode, live: true }); current = putts.length - 1; save(); render();
+      putts.push({ ...m, mode: 'face', live: true }); current = putts.length - 1; save(); render();
     }
   });
   overlay.onclick = e => {
     const box = overlay.getBoundingClientRect(), c = ctx.canvas;
-    me.live.tap({ x: (e.clientX - box.left) / box.width * c.width, y: (e.clientY - box.top) / box.height * c.height }, ctx);
+    me.live.tap({ x: (e.clientX - box.left) / box.width * c.width, y: (e.clientY - box.top) / box.height * c.height });
   };
   $('live').textContent = 'Stop live';
   render();
