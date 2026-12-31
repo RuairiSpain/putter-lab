@@ -9,7 +9,7 @@ The app is at `/putter-lab/putt-web/`.
 ## Use
 Pick **Dots** or **Face (no dots)** before loading a clip.
 
-See the Setup tab. Film in Slo-mo, trim to one putt, then Load clips.
+See the Setup tab. Film in Slo-mo, then Load clips. A clip can hold several putts: same ball spot each time.
 
 ## Test
     node --test tests/*.test.mjs

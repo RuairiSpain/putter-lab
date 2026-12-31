@@ -76,7 +76,7 @@ export function learnFace(first, a, b, ball, ballR) {
   });
   if (levels[0].sd < 8) throw new Error('The putter head is too plain or too like the mat to track.');
   const state = { x: c.x, y: c.y, th: 0 };
-  return { levels, state, prev: { ...state }, len, t };
+  return { levels, state, start: { ...state }, prev: { ...state }, len, t };
 }
 
 function solve(H, g) {
@@ -124,10 +124,19 @@ function align(img, level, s, k, L) {
 /** Returns the two face ends in this frame, or null if the head was lost. */
 export function stepFace(img, model) {
   const { state, prev } = model;
-  const s = { x: 2 * state.x - prev.x, y: 2 * state.y - prev.y, th: 2 * state.th - prev.th };
-  align(half(img), model.levels[1], s, 0.5, 1);
-  const score = align(img, model.levels[0], s, 1, 0);
-  if (!(score > 0.6) || Math.hypot(s.x - state.x, s.y - state.y) > 60) { model.prev = { ...state }; return null; }
+  const small = half(img);
+  const attempt = guess => {
+    const s = { ...guess };
+    align(small, model.levels[1], s, 0.5, 1);
+    return { s, score: align(img, model.levels[0], s, 1, 0) };
+  };
+  let { s, score } = attempt({ x: 2 * state.x - prev.x, y: 2 * state.y - prev.y, th: 2 * state.th - prev.th });
+  if (!(score > 0.6) || Math.hypot(s.x - state.x, s.y - state.y) > 60) {
+    // Lost: see whether the putter is back at address.
+    ({ s, score } = attempt(model.start));
+    if (!(score > 0.75)) { model.prev = { ...state }; return null; }
+    Object.assign(state, s);
+  }
   model.prev = { ...state };
   Object.assign(state, s);
   const cos = Math.cos(s.th), sin = Math.sin(s.th);

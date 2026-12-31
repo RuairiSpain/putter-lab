@@ -6,10 +6,22 @@ from playwright.sync_api import sync_playwright
 FACE, PATH, BALL_DIR, BACK, DOWN, BACK_MM, BALL_MS = -2.0, 1.5, -1.5, 0.75, 0.375, 200, 1.6
 W, H, FPS, PPM, HOME = 960, 540, 240, 40 / 42.67, (480, 270)
 MODE = sys.argv[1] if len(sys.argv) > 1 else 'dots'
+PUTTS = int(sys.argv[2]) if len(sys.argv) > 2 else 1
+ONE = 0.3 + BACK + DOWN + 0.6
 rng = np.random.default_rng(1)
 tmp = tempfile.mkdtemp()
 
-def state(t):
+def state(clock):
+    n, t = divmod(clock, ONE + 1)
+    if n >= PUTTS: n, t = PUTTS - 1, ONE + 1
+    if t > ONE:                                   # putter goes back to address, ball is off screen
+        s, l, th, _ = one(ONE - 1e-6)
+        s0, l0, th0, _ = one(0)
+        k = min(1, (t - ONE) / 0.8)
+        return s + (s0 - s) * k, l + (l0 - l) * k, th + (th0 - th) * k, (-100, -100) if n < PUTTS - 1 else one(t)[3]
+    return one(t)
+
+def one(t):
     ti = 0.3 + BACK + DOWN
     peak = BACK_MM * math.pi / (2 * DOWN)
     if t < 0.3: s = 0
@@ -39,7 +51,7 @@ def putter(img, face_centre, th):
     return at
 
 marks = []
-for i in range(int((0.3 + BACK + DOWN + 0.6) * FPS)):
+for i in range(int((PUTTS * (ONE + 1) - 1) * FPS)):
     s, l, th, ball = state(i / FPS)
     if MODE == 'face':
         img = mat.copy()
@@ -77,9 +89,10 @@ with sync_playwright() as p:
     for x, y in marks:
         box = page.locator("#overlay").bounding_box()
         page.locator("#overlay").click(position={"x": x / W * box["width"], "y": y / H * box["height"]})
-    page.wait_for_function("/Done|lost|not|No /.test(document.getElementById('status').textContent)", timeout=90000)
+    page.wait_for_function("/Found [0-9]|lost|not|No /.test(document.getElementById('status').textContent)", timeout=90000)
     print(page.inner_text("#status"))
     got = page.evaluate("JSON.parse(localStorage.getItem('putts'))")
+    print('putts', len(got or []), 'faces', [round(q['face'], 2) for q in got or []])
     if got:
         g = got[-1]
         for k, want in dict(face=FACE, path=PATH, ballDir=BALL_DIR, ballSpeed=BALL_MS, back=BACK, down=DOWN, backMM=BACK_MM).items():
