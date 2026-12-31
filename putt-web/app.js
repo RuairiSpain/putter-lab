@@ -212,13 +212,16 @@ $('file').onchange = async e => {
 
 $('demo').onclick = () => {
   const jitter = k => (Math.random() - 0.5) * k;
-  for (let i = 0; i < 10; i++) {
+  const count = Math.min(50, Math.max(1, Math.round(+$('count').value) || 10));
+  $('count').value = count;
+  putts = putts.filter(p => !p.demo);                    // replace the last demo, keep real putts
+  for (let i = 0; i < count; i++) {
     const face = -0.3 + jitter(2);
     const frames = simulate({ face, path: 1.5 + jitter(2.5), ballDir: face * 0.85 + jitter(0.5), back: 0.75 + jitter(0.08), down: 0.375 + jitter(0.03), backMM: 200 + jitter(30), ballMS: 1.6 + jitter(0.25) });
     putts.push({ ...analyse(frames, { ballPx: 40, hand: $('hand').value }), demo: true });
   }
   current = putts.length - 1; save();
-  status('Added 10 simulated putts. These are not real data.');
+  status(`Added ${count} simulated putts. These are not real data.`);
   render();
 };
 
