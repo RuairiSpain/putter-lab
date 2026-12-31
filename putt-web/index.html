@@ -20,12 +20,13 @@
   </div>
   <div class="row">
     <label class="btn primary">Load clips<input id="file" type="file" accept="video/*" multiple hidden></label>
-    <button class="btn" id="record">Live record</button>
+    <button class="btn primary" id="live">Live</button>
+    <button class="btn" id="record">Record</button>
     <button class="btn" id="demo">Demo</button>
     <input class="btn" id="count" type="number" min="1" max="50" value="10" inputmode="numeric" aria-label="Number of demo putts">
   </div>
   <p id="status">Load a Slo-mo clip, or try the demo.</p>
-  <div id="metrics" class="metrics"></div>
+  <p id="fpsnow"></p>
   <div id="stage" hidden>
     <video id="video" playsinline muted></video>
     <canvas id="overlay"></canvas>
@@ -35,6 +36,7 @@
     <select id="rate"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1">1×</option></select>
     <input id="scrub" type="range" min="0" max="1000" value="0">
   </div>
+  <div id="metrics" class="metrics"></div>
   <div id="sides"></div>
   <canvas id="timeline" class="chart" hidden></canvas>
   <div class="scroll"><table id="table"></table></div>
@@ -50,6 +52,8 @@
   <label>Units <select id="units"><option value="m">cm and m/s</option><option value="i">inches and mph</option></select></label>
   <label>Filmed at <select id="fps"><option value="0">Use the file's timing</option><option value="60">60 fps</option><option value="120">120 fps</option><option value="240">240 fps</option></select></label>
   <label><input type="checkbox" id="zero"> Treat the face at address as square</label>
+  <h3>Live mode</h3>
+  <p>Phone in landscape above the ball. Tap Live, place the ball near the middle, then the putter face behind it. Wait for the green circle and beep. Turn silent mode off.</p>
   <h3>How to film</h3>
   <ol>
     <li>Phone flat above the ball, 75 to 85 cm up.</li>

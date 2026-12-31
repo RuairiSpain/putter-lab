@@ -131,7 +131,13 @@ export function stepFace(img, model) {
     return { s, score: align(img, model.levels[0], s, 1, 0) };
   };
   let { s, score } = attempt({ x: 2 * state.x - prev.x, y: 2 * state.y - prev.y, th: 2 * state.th - prev.th });
-  if (!(score > 0.6) || Math.hypot(s.x - state.x, s.y - state.y) > 60) {
+  const poor = () => !(score > 0.6) || Math.hypot(s.x - state.x, s.y - state.y) > 90;
+  // A live camera drops frames, so the head may be further on than predicted, or barely moved.
+  for (const k of [0, 2]) {
+    if (!poor()) break;
+    ({ s, score } = attempt({ x: state.x + k * (state.x - prev.x), y: state.y + k * (state.y - prev.y), th: state.th + k * (state.th - prev.th) }));
+  }
+  if (poor()) {
     // Lost: see whether the putter is back at address.
     ({ s, score } = attempt(model.start));
     if (!(score > 0.75)) { model.prev = { ...state }; return null; }

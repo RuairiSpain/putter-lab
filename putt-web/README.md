@@ -7,6 +7,8 @@ Analyses a top-down putting clip in the browser. Nothing is uploaded.
 The app is at `/putter-lab/putt-web/`.
 
 ## Use
+**Live** recognises the ball and face on the camera feed and measures each putt as you make it. No replay is saved.
+
 Pick **Dots** or **Face (no dots)** before loading a clip.
 
 See the Setup tab. Film in Slo-mo, then Load clips. A clip can hold several putts: same ball spot each time.
