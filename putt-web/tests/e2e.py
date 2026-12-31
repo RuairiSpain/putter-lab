@@ -1,10 +1,12 @@
 """Render a synthetic 240 fps putt, load it in Chrome, tap, and compare the numbers. Run from putt-web/."""
-import functools, http.server, math, os, subprocess, tempfile, threading
+import functools, http.server, math, os, subprocess, sys, tempfile, threading
 import cv2, numpy as np
 from playwright.sync_api import sync_playwright
 
 FACE, PATH, BALL_DIR, BACK, DOWN, BACK_MM, BALL_MS = -2.0, 1.5, -1.5, 0.75, 0.375, 200, 1.6
 W, H, FPS, PPM, HOME = 960, 540, 240, 40 / 42.67, (480, 270)
+MODE = sys.argv[1] if len(sys.argv) > 1 else 'dots'
+rng = np.random.default_rng(1)
 tmp = tempfile.mkdtemp()
 
 def state(t):
@@ -22,9 +24,30 @@ def state(t):
 def circle(img, p, r, col):
     cv2.circle(img, (int(round(p[0] * 16)), int(round(p[1] * 16))), int(r * 16), col, -1, cv2.LINE_AA, 4)
 
+mat = np.clip(np.array((50, 90, 40)) + cv2.GaussianBlur(rng.normal(0, 18, (H, W, 3)), (0, 0), 1.2) * 2, 0, 255).astype(np.uint8)
+
+def poly(img, pts, col):
+    cv2.fillConvexPoly(img, (np.array(pts) * 16).round().astype(np.int32), col, cv2.LINE_AA, 4)
+
+def putter(img, face_centre, th):
+    n, t = (math.cos(th), math.sin(th)), (-math.sin(th), math.cos(th))
+    at = lambda u, v: (face_centre[0] + t[0] * u * PPM - n[0] * v * PPM, face_centre[1] + t[1] * u * PPM - n[1] * v * PPM)
+    poly(img, [at(-52, 0), at(52, 0), at(52, 28), at(-52, 28)], (175, 172, 168))
+    poly(img, [at(-30, 28), at(30, 28), at(18, 55), at(-18, 55)], (60, 60, 65))
+    poly(img, [at(-2, 4), at(2, 4), at(2, 50), at(-2, 50)], (235, 235, 235))
+    circle(img, at(35, 14), 6, (70, 70, 75))
+    return at
+
 marks = []
 for i in range(int((0.3 + BACK + DOWN + 0.6) * FPS)):
     s, l, th, ball = state(i / FPS)
+    if MODE == 'face':
+        img = mat.copy()
+        at = putter(img, (HOME[0] + s * PPM - 21, HOME[1] + l * PPM), th)
+        circle(img, ball, 20, (245, 245, 245))
+        if i == 0: marks = [HOME] + [tuple(np.add(at(k, 0), rng.uniform(-2, 2, 2))) for k in (52, -52)]
+        cv2.imwrite(f"{tmp}/{i:05d}.png", img)
+        continue
     img = np.full((H, W, 3), (50, 90, 40), np.uint8)
     c = (HOME[0] + (s - 32) * PPM, HOME[1] + l * PPM)
     pts = [(c[0] - math.sin(th) * k * PPM, c[1] + math.cos(th) * k * PPM) for k in (40, -40)]
@@ -48,6 +71,7 @@ with sync_playwright() as p:
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto(f"http://127.0.0.1:{server.server_port}/")
+    page.click(f"[data-mode={MODE}]")
     page.set_input_files("#file", clip)
     page.wait_for_function("document.getElementById('status').textContent.includes('Tap the ball')", timeout=20000)
     for x, y in marks:

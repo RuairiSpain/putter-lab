@@ -5,7 +5,15 @@ import { report, colour } from './charts.js';
 
 const $ = id => document.getElementById(id);
 const video = $('video'), overlay = $('overlay'), ov = overlay.getContext('2d');
-let putts = [], current = -1, picked = 'all', taps = null;
+let putts = [], current = -1, picked = 'all', taps = null, mode = 'dots';
+try { mode = localStorage.getItem('mode') || 'dots'; } catch {}
+const showMode = () => document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('primary', b.dataset.mode === mode));
+document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => {
+  mode = b.dataset.mode;
+  try { localStorage.setItem('mode', mode); } catch {}
+  showMode();
+});
+showMode();
 
 // Settings and history are conveniences: the app still works if storage is blocked.
 const save = () => { try { localStorage.setItem('putts', JSON.stringify(putts.map(({ url, ...p }) => p))); } catch {} };
@@ -41,7 +49,7 @@ function render() {
     `<div><small>${n}</small><b>${f(p[k])}</b><em>${k === 'face' ? openClosed(p.face, $('hand').value) : 'avg ' + f(mean(putts.map(q => q[k])))}</em></div>`).join('');
   $('table').innerHTML = !putts.length ? '' :
     `<thead><tr><th>#</th>${COLS.map(c => `<th>${c[0]}</th>`).join('')}<th></th></tr></thead><tbody>` +
-    putts.map((q, i) => `<tr data-i="${i}" class="${i === current ? 'on' : ''}"><td style="color:${colour(i)}">${i + 1}${q.demo ? ' demo' : ''}</td>${COLS.map(c => `<td>${c[2](q[c[1]])}</td>`).join('')}<td><button class="btn" data-del="${i}">✕</button></td></tr>`).reverse().join('') +
+    putts.map((q, i) => `<tr data-i="${i}" class="${i === current ? 'on' : ''}"><td style="color:${colour(i)}">${i + 1}${q.demo ? ' demo' : q.mode === 'face' ? ' face' : ' dots'}</td>${COLS.map(c => `<td>${c[2](q[c[1]])}</td>`).join('')}<td><button class="btn" data-del="${i}">✕</button></td></tr>`).reverse().join('') +
     `</tbody><tfoot><tr><td>avg</td>${COLS.map(c => `<td>${c[2](mean(putts.map(q => q[c[1]])))}</td>`).join('')}<td></td></tr></tfoot>`;
 
   const ids = putts.map((_, i) => i);
@@ -134,7 +142,9 @@ window.onresize = timeline;
 // Ask for ball and both markers on the first frame.
 function askTaps(info) {
   return new Promise((resolve, reject) => {
-    const ask = ['Tap the ball', 'Tap the first putter marker', 'Tap the second marker'];
+    const ask = info.mode === 'face'
+      ? ['Tap the ball', 'Tap one end of the face, on its front edge', 'Tap the other end of the face']
+      : ['Tap the ball', 'Tap the first putter dot', 'Tap the second dot'];
     status(info.note + ask[0]);
     overlay.onclick = e => {
       const box = overlay.getBoundingClientRect(), c = taps.ctx.canvas;
@@ -142,7 +152,7 @@ function askTaps(info) {
       paint();
       if (taps.points.length < 3) return status(ask[taps.points.length]);
       overlay.onclick = null;
-      try { resolve(learn(taps.ctx, taps.points)); } catch (err) { reject(err); }
+      try { resolve(learn(taps.ctx, taps.points, info.mode)); } catch (err) { reject(err); }
     };
   });
 }
@@ -169,7 +179,8 @@ async function addClip(file) {
   await decode({ ...clip, samples: clip.samples.slice(0, cut) }, (f, i) => { if (!i) draw(first, f, vw, vh, clip.rotation); });
   taps = { ctx: first, points: [] };
   $('stage').hidden = false; video.currentTime = 0; paint();
-  const models = await askTaps({ note });
+  const used = mode;
+  const models = await askTaps({ note, mode: used });
   taps = null;
 
   const frames = [];
@@ -185,7 +196,7 @@ async function addClip(file) {
   const hit = frames.reduce((a, b) => Math.abs(b.t - m.tImpact) < Math.abs(a.t - m.tImpact) ? b : a);
   const span = frames.at(-1);
   putts = putts.filter(p => !p.demo);
-  putts.push({ ...m, url, width: ctx.canvas.width, fileImpact: hit.fileT, timeScale: span.t / span.fileT });
+  putts.push({ ...m, mode: used, url, width: ctx.canvas.width, fileImpact: hit.fileT, timeScale: span.t / span.fileT });
   current = putts.length - 1;
   status(`${note}Done.`);
 }

@@ -39,7 +39,7 @@ function line(t, y) {
 export function analyse(frames, opts) {
   const mm = BALL_MM / opts.ballPx;
   const f = frames.filter(r => r.a && r.b);
-  if (f.length < 20) throw new Error('Putter markers were lost. Check light and marker colour.');
+  if (f.length < 20) throw new Error('The putter was lost. Check light and contrast, then tap again.');
   const home = frames.find(r => r.ball)?.ball;
   if (!home) throw new Error('No ball found.');
   const dist = p => Math.hypot(p.x - home.x, p.y - home.y);
