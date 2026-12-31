@@ -135,7 +135,7 @@ export class Live {
   face(ctx, t) {
     const b = findBall(ctx);
     if (b && Math.hypot(b.x - this.ball.x, b.y - this.ball.y) < b.r) this.ball = b;
-    const found = this.o.mode === 'dots' ? findDots(ctx, this.ball) : findFace(grey(ctx), this.ball);
+    const found = this.o.mode === 'dots' ? findDots(ctx, this.ball) : findFace(grey(ctx), ctx.getImageData(0, 0, ctx.canvas.width, ctx.canvas.height).data, this.ball);
     const same = found && this.last && Math.hypot(found.a.x - this.last.a.x, found.a.y - this.last.a.y) < 6
       && Math.hypot(found.b.x - this.last.b.x, found.b.y - this.last.b.y) < 6;
     this.seen = same ? this.seen + 1 : 0;
@@ -150,6 +150,11 @@ export class Live {
   /** Draw on a canvas that is k times the processing size. */
   draw(g, k) {
     const u = g.canvas.width / 960;
+    // Crosshair for placing the ball, and the target line that angles are measured against.
+    const cx = g.canvas.width / 2, cy = g.canvas.height / 2;
+    g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = u; g.setLineDash([10 * u, 8 * u]);
+    g.beginPath(); g.moveTo(0, cy); g.lineTo(g.canvas.width, cy); g.moveTo(cx, cy - 60 * u); g.lineTo(cx, cy + 60 * u); g.stroke();
+    g.setLineDash([]);
     const line = (l, colour, width, extend = 0) => {
       const dx = (l.b.x - l.a.x) * extend, dy = (l.b.y - l.a.y) * extend;
       g.strokeStyle = colour; g.lineWidth = width * u; g.beginPath();

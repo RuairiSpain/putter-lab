@@ -5,7 +5,7 @@ export function grey(ctx) {
   const { width: w, height: h } = ctx.canvas, d = ctx.getImageData(0, 0, w, h).data;
   const g = new Float32Array(w * h);
   for (let i = 0; i < g.length; i++) g[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2];
-  return { g, w, h };
+  return { g, w, h, rgba: d };
 }
 function half({ g, w, h }) {
   const W = w >> 1, H = h >> 1, out = new Float32Array(W * H);
@@ -57,12 +57,20 @@ export function learnFace(first, a, b, ball, ballR) {
   const t = { x: (b.x - a.x) / len, y: (b.y - a.y) / len };
   let n = { x: -t.y, y: t.x };
   if ((ball.x - c.x) * n.x + (ball.y - c.y) * n.y > 0) n = { x: -n.x, y: -n.y };   // n points away from the ball
-  const depth = Math.max(16, len * 0.28);
+  // Reach well back over the head, where sight lines and shape pin down the angle. Coloured pixels there
+  // are mat showing past a narrow head, which does not move with the putter, so they are left out.
+  const depth = Math.max(16, len * 0.7);
+  const mat = (x, y) => {
+    const i = (Math.round(y) * first.w + Math.round(x)) * 4, d = first.rgba;
+    const max = Math.max(d[i], d[i + 1], d[i + 2]);
+    return max - Math.min(d[i], d[i + 1], d[i + 2]) >= Math.max(30, max * 0.28);
+  };
   const levels = [first, half(first)].map((img, L) => {
     const k = 1 / (1 << L), pts = [];
     for (let v = -1.5 * k; v <= depth * k; v += 1)
       for (let u = -0.48 * len * k; u <= 0.48 * len * k; u += 1) {
         const x = (t.x * u + n.x * v), y = (t.y * u + n.y * v);       // offset from face centre
+        if (v > 4 * k && mat(c.x + x / k, c.y + y / k)) continue;
         const X = c.x * k + x - (L ? 0.25 : 0), Y = c.y * k + y - (L ? 0.25 : 0);
         const val = sample(img, X, Y);
         const gx = (sample(img, X + 1, Y) - sample(img, X - 1, Y)) / 2, gy = (sample(img, X, Y + 1) - sample(img, X, Y - 1)) / 2;
