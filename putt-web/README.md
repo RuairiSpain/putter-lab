@@ -7,7 +7,7 @@ Analyses a top-down putting clip in the browser. Nothing is uploaded.
 The app is at `/putter-lab/putt-web/`.
 
 ## Use
-**Live** recognises the ball and face on the camera feed and measures each putt as you make it. No replay is saved.
+**Live**: tap the ball once, bring the putter face up behind it, and stroke when the circle turns green. No replay is saved. Phone must stay still.
 
 Pick **Dots** or **Face (no dots)** before loading a clip.
 
