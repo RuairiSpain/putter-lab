@@ -1,4 +1,6 @@
 // Blob tracking and video decoding.
+import { grey, learnFace, stepFace } from './facetrack.js';
+
 const W = 960;   // processing width
 
 function blob(ctx, cx, cy, radius, match) {
@@ -31,14 +33,19 @@ const bright = thr => (r, g, b) => 0.299 * r + 0.587 * g + 0.114 * b > thr;
 const like = c => (r, g, b) => (r - c[0]) ** 2 + (g - c[1]) ** 2 + (b - c[2]) ** 2 < 80 ** 2;
 
 /** Learn the ball and two markers from the tapped points [ball, markerA, markerB]. */
-export function learn(ctx, [ball, a, b]) {
+export function learn(ctx, [ball, a, b], mode = 'dots') {
   const lum = d => 0.299 * d[0] + 0.587 * d[1] + 0.114 * d[2];
   const around = ctx.getImageData(Math.max(0, ball.x - 45), Math.max(0, ball.y - 45), 90, 90).data;
   let lo = 255, hi = 0;
   for (let i = 0; i < around.length; i += 16) { const v = lum(around.subarray(i, i + 3)); lo = Math.min(lo, v); hi = Math.max(hi, v); }
-  const thr = (lo + hi) / 2;
+  // Set the cut close to the ball's own brightness, so a silver putter next to it is not merged in.
+  const centre = lum(ctx.getImageData(ball.x, ball.y, 1, 1).data);
+  const thr = lo + 0.75 * (Math.max(centre, (lo + hi) / 2) - lo);
   const bb = blob(ctx, ball.x, ball.y, 45, bright(thr));
   if (!bb || bb.edge || bb.area < 60) throw new Error('Ball not found. Tap its centre on a darker surface.');
+  const ballModel = { pos: bb, last: bb, area: bb.area, match: bright(thr), r: Math.sqrt(bb.area / Math.PI) * 4 };
+  const ballPx = 2 * Math.sqrt(bb.area / Math.PI);
+  if (mode === 'face') return { ball: ballModel, face: learnFace(grey(ctx), a, b, bb, ballPx / 2), ballPx };
   const marker = p => {
     const c = ctx.getImageData(p.x - 2, p.y - 2, 5, 5).data;
     const col = [0, 1, 2].map(k => { let s = 0; for (let i = k; i < c.length; i += 4) s += c[i]; return s / 25; });
@@ -47,14 +54,13 @@ export function learn(ctx, [ball, a, b]) {
     return { pos: m, last: m, area: m.area, match: like(col), r: Math.max(16, Math.sqrt(m.area) * 1.8) };
   };
   return {
-    ball: { pos: bb, last: bb, area: bb.area, match: bright(thr), r: Math.sqrt(bb.area / Math.PI) * 4 },
-    a: marker(a), b: marker(b), ballPx: 2 * Math.sqrt(bb.area / Math.PI)
+    ball: ballModel, a: marker(a), b: marker(b), ballPx
   };
 }
 
 export function step(ctx, models) {
   const out = {};
-  for (const k of ['ball', 'a', 'b']) {
+  for (const k of models.face ? ['ball'] : ['ball', 'a', 'b']) {
     const m = models[k];
     const px = 2 * m.pos.x - m.last.x, py = 2 * m.pos.y - m.last.y;   // constant-velocity guess
     const f = blob(ctx, px, py, m.r, m.match);
@@ -62,6 +68,7 @@ export function step(ctx, models) {
     if (ok) { m.last = m.pos; m.pos = f; out[k] = { x: f.x, y: f.y }; }
     else { m.last = m.pos; out[k] = null; }
   }
+  if (models.face) Object.assign(out, stepFace(grey(ctx), models.face) || { a: null, b: null });
   return out;
 }
 
