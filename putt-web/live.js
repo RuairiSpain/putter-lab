@@ -1,5 +1,5 @@
 // Frame-by-frame state machine for Live mode. It has no camera or page code.
-import { fitBall, background, exposure, ballThere, findPutter } from './detect.js';
+import { fitBall, background, exposure, ballThere, findPutter, turn } from './detect.js';
 import { learnBall, step } from './track.js';
 import { grey, learnFace } from './facetrack.js';
 import { analyse, BALL_MM } from './metrics.js';
@@ -23,6 +23,29 @@ export class Live {
   }
 
   say(text) { if (text !== this.text) { this.text = text; this.o.onStatus(text); } }
+  /**
+   * Work on the picture turned a quarter turn (or turned back). The stroke always runs across the analysed
+   * picture; this is how a stroke running up and down the screen gets there.
+   */
+  turnRound(ctx) {
+    const clockwise = !this.turned;
+    this.bg = this.other; this.other = turn(this.bg, !clockwise);
+    this.turned = clockwise;
+    ctx.canvas.width = this.bg.w; ctx.canvas.height = this.bg.h;
+    ctx.putImageData(new ImageData(this.bg.d.slice(), this.bg.w, this.bg.h), 0, 0);
+    const c = this.bg.ball, learned = learnBall(ctx, { x: Math.round(c.x), y: Math.round(c.y) });
+    this.models = { ball: learned.ball, ballPx: 2 * c.r };
+    this.home = { x: learned.ball.pos.x, y: learned.ball.pos.y };
+    this.face = null; this.seen = 0; this.sideways = 0;
+  }
+
+  /** How far a face is from sitting behind the ball, in ball radii. */
+  miss(found, ball) {
+    if (!found) return Infinity;
+    const f = this.fit(found.a, found.b, ball);
+    return Math.abs(f.offset) + Math.max(0, f.gap) + f.tilt / 12;
+  }
+
   go(state, t) { this.state = state; this.since = t; this.say(MESSAGE[state]); }
 
   /** Point touched on screen, in processing pixels. Handled on the next frame. */
@@ -37,13 +60,15 @@ export class Live {
     this.missed = null;
     this.models = { ball: learned.ball, ballPx: 2 * ball.r };
     this.bg = background(img.rgba, img.w, img.h, ball);
+    this.other = turn(this.bg, !this.turned);                 // the same picture the other way round
+    this.sideways = 0;
     this.home = { x: learned.ball.pos.x, y: learned.ball.pos.y };
     this.go('aim', t);
   }
 
   /** Where a face sits against the ball, in ball radii: gap in front, and offset along the face. */
-  fit(a, b) {
-    const c = this.bg.ball, len = Math.hypot(b.x - a.x, b.y - a.y), t = { x: (b.x - a.x) / len, y: (b.y - a.y) / len };
+  fit(a, b, c = this.bg.ball) {
+    const len = Math.hypot(b.x - a.x, b.y - a.y), t = { x: (b.x - a.x) / len, y: (b.y - a.y) / len };
     const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
     const gap = (Math.abs((c.x - mid.x) * t.y - (c.y - mid.y) * t.x) - c.r) / c.r;
     const offset = ((c.x - mid.x) * t.x + (c.y - mid.y) * t.y) / c.r * Math.sign(t.y || 1);
@@ -53,6 +78,7 @@ export class Live {
 
   /** Watch the putter come in until its face is close behind the ball and centred on it. */
   aim(ctx, d, t) {
+    const clockwise = !this.turned;
     if (!ballThere(this.bg, d)) {
       this.face = null; this.seen = 0;
       // Leave the last message up for a moment, so "Putt measured" can be read.
@@ -60,13 +86,21 @@ export class Live {
       return;
     }
     const found = findPutter(this.bg, d);
+    // Also look the other way round, for a stroke running the other way on screen.
+    this.other.shift = this.bg.shift;
+    const across = findPutter(this.other, turn({ d, w: this.bg.w, h: this.bg.h, shift: 0 }, clockwise).d);
+    const miss = this.miss(across, this.other.ball);
+    this.sideways = miss < 4 && miss < this.miss(found, this.bg.ball) - 1 ? (this.sideways || 0) + 1 : 0;
+    if (this.sideways >= 4) return this.turnRound(ctx);
     this.face = found;
     if (!found) { this.seen = 0; return this.say(MESSAGE.aim); }
     const f = this.fit(found.a, found.b);
     if (!f.ok(1)) {
       this.seen = 0;
       // Screen directions: offset > 0 means the ball is below the middle of the face.
-      if (Math.abs(f.offset) >= 0.45) return this.say(`Move the putter ${f.offset > 0 ? 'down' : 'up'} the screen.`);
+      // A portrait picture is analysed turned, so "down" here is "right" on the screen.
+      const way = this.turned ? (f.offset > 0 ? 'right' : 'left') : (f.offset > 0 ? 'down' : 'up');
+      if (Math.abs(f.offset) >= 0.45) return this.say(`Move the putter ${way} on the screen.`);
       if (f.gap >= 0.7) return this.say('Closer to the ball.');
       return this.say('Square the face to the dashed line.');
     }
@@ -169,9 +203,9 @@ export class Live {
     this.frames = []; this.still = null; this.previous = null; this.head = null; this.face = null; this.state = 'aim'; this.since = t;
   }
 
-  /** Draw on a canvas that is k times the processing size. */
-  draw(g, k) {
-    const u = g.canvas.width / 960;
+  /** Draw in processing pixels; the caller has set the canvas transform. turned: shown a quarter turn back. */
+  draw(g, turned, middle) {
+    const k = 1, u = 1;
     const line = (l, colour, width, extend = 0) => {
       const dx = (l.b.x - l.a.x) * extend, dy = (l.b.y - l.a.y) * extend;
       g.strokeStyle = colour; g.lineWidth = width * u; g.beginPath();
@@ -179,13 +213,17 @@ export class Live {
     };
     const label = (l, colour, text) => {
       g.font = `bold ${22 * u}px system-ui`; g.fillStyle = colour;
-      g.fillText(text, l.x * k - 20 * u, Math.min(l.a.y, l.b.y) * k - 12 * u);
+      g.save();
+      // Just above the line as seen on screen, with the text upright.
+      if (turned) { g.translate(Math.max(l.a.x, l.b.x), l.y); g.rotate(Math.PI / 2); } else g.translate(l.x, Math.min(l.a.y, l.b.y));
+      g.fillText(text, -20, -12);
+      g.restore();
     };
     const signed = v => `${v >= 0 ? '+' : ''}${v.toFixed(1)}°`;
     // Ball centre line: the line angles are measured against. Mid screen until the ball is tapped.
-    const y = this.bg ? this.bg.ball.y * k : g.canvas.height / 2;
+    const y = this.bg ? this.bg.ball.y : middle;
     g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = u; g.setLineDash([10 * u, 8 * u]);
-    g.beginPath(); g.moveTo(0, y); g.lineTo(g.canvas.width, y); g.stroke();
+    g.beginPath(); g.moveTo(-2000, y); g.lineTo(3000, y); g.stroke();
     g.setLineDash([]);
     if (this.missed) {                                         // a yellow ring marks a tap that found no ball
       g.strokeStyle = '#ffe600'; g.lineWidth = 3 * u; g.beginPath(); g.arc(this.missed.x * k, this.missed.y * k, 30 * u, 0, 7); g.stroke();

@@ -36,6 +36,15 @@ export function background(rgba, w, h, ball) {
   return { d: rgba, w, h, ball, shift: 0 };
 }
 
+/** The same scene turned a quarter turn: clockwise, or back again. */
+export function turn({ d, w, h, ball, shift }, clockwise) {
+  const from = new Uint32Array(d.buffer, d.byteOffset, w * h), out = new Uint8ClampedArray(d.length), to = new Uint32Array(out.buffer);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) to[clockwise ? x * h + h - 1 - y : (w - 1 - x) * h + y] = from[y * w + x];
+  const b = ball && (clockwise ? { x: h - ball.y, y: ball.x, r: ball.r } : { x: ball.y, y: w - ball.x, r: ball.r });
+  return { d: out, w: h, h: w, ball: b, shift };
+}
+
 /** Overall brightness change since the background, so auto-exposure does not look like a new object. */
 export function exposure(bg, d) {
   const v = [];
@@ -89,10 +98,19 @@ export function findPutter(bg, d) {
   const xs = best.map(i => i % W * S).sort((a, b) => a - b);
   const side = Math.sign(xs[xs.length >> 1] - ball.x) || 1;
   // In each row, the new pixel nearest the ball's side.
-  const lead = new Map();
+  const lead = new Map(), at = new Map();
   for (const i of best) {
     const x = i % W * S, y = (i / W | 0) * S, u = (x - ball.x) * side;
-    if (u > 0 && !(u >= lead.get(y))) lead.set(y, u);
+    if (u > 0 && !(u >= lead.get(y))) { lead.set(y, u); at.set(y, i); }
+  }
+  // A head is deep behind its face; a shaft lying in line with the face is thin, so drop those rows.
+  const part = new Set(best);
+  for (const [y, i] of at) {
+    let depth = 0, miss = 0;
+    for (let n = 0; miss < 3 && depth < ball.r * 2; n++) {
+      if (part.has(i + side * n)) { depth = (n + 1) * S; miss = 0; } else miss++;
+    }
+    if (depth < ball.r * 0.9) lead.delete(y);
   }
   const pts = [...lead].map(([y, u]) => ({ y, u })).sort((p, q) => p.y - q.y);
   // The longest straight run among those points, within 15 degrees of vertical.

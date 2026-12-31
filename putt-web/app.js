@@ -99,13 +99,28 @@ function timeline() {
   g.fillStyle = g.strokeStyle; g.fillText(`peak ${fmtV(vmax)}`, x(0) + 4, H - 8);
 }
 
+// Live view: the camera frame and the lines go on one canvas, so they cannot drift apart. A portrait
+// picture is analysed turned a quarter turn, which makes the stroke run across it.
+function paintLive() {
+  const vw = video.videoWidth, vh = video.videoHeight;
+  if (overlay.width !== vw || overlay.height !== vh) { overlay.width = vw; overlay.height = vh; }
+  ov.setTransform(1, 0, 0, 1, 0, 0);
+  ov.drawImage(video, 0, 0, vw, vh);
+  const k = (cam.turned ? vh : vw) / cam.ctx.canvas.width;
+  if (cam.turned) ov.setTransform(0, -k, k, 0, 0, vh); else ov.setTransform(k, 0, 0, k, 0, 0);
+  cam.live.draw(ov, cam.turned, cam.ctx.canvas.height / 2);
+  ov.setTransform(1, 0, 0, 1, 0, 0);
+  const t = cam.touch;
+  if (t && performance.now() - t.at < 800) { ov.fillStyle = '#ffe600'; ov.beginPath(); ov.arc(t.x * vw, t.y * vh, vw / 120, 0, 7); ov.fill(); }
+}
+
 function paint() {
+  if (cam) return paintLive();
   const w = video.videoWidth || liveStream && 1280, p = putts[current];
   if (!w) return;
   const h = video.videoHeight;
   if (overlay.width !== w) { overlay.width = w; overlay.height = h; }
   ov.clearRect(0, 0, w, h);
-  if (cam) return cam.live.draw(ov, w / cam.ctx.canvas.width);
   if (liveStream) { ov.strokeStyle = '#fff'; ov.lineWidth = 2; ov.setLineDash([12, 8]); ov.beginPath(); ov.moveTo(0, h / 2); ov.lineTo(w, h / 2); ov.stroke(); ov.setLineDash([]); return; }
   if (taps) { ov.fillStyle = '#ff0'; taps.points.forEach(q => { ov.beginPath(); ov.arc(q.x * w / taps.ctx.canvas.width, q.y * w / taps.ctx.canvas.width, 6, 0, 7); ov.fill(); }); return; }
   if (!p?.url) return;
@@ -147,7 +162,7 @@ function stopLive() {
   if (!cam) return;
   cam.stopped = true;
   cam.stream.getTracks().forEach(t => t.stop());
-  cam.audio.close(); cam = null; $('fpsnow').textContent = '';
+  cam.audio.close(); cam = null; $('fpsnow').textContent = ''; $('stage').classList.remove('live');
   overlay.onclick = null; video.srcObject = null;
   $('live').textContent = 'Live'; status('Live mode stopped.');
   render();
@@ -163,8 +178,7 @@ $('live').onclick = async () => {
   } catch { audio.close(); return status('Camera not available. Allow camera access, over HTTPS.'); }
   video.removeAttribute('src'); delete video.dataset.url; video.srcObject = stream;
   await video.play();
-  const ctx = canvasFor(video.videoWidth, video.videoHeight);
-  const me = cam = { stream, audio, ctx, stopped: false, frames: 0, since: performance.now(), fps: 0 };
+  const me = cam = { stream, audio, ctx: null, turned: false, size: '', stopped: false, frames: 0, since: performance.now(), fps: 0 };
   me.live = new Live({
     hand: $('hand').value, zeroAtAddress: $('zero').checked, onReady: beep, onStatus: status,
     onPutt: m => {
@@ -172,13 +186,26 @@ $('live').onclick = async () => {
       putts.push({ ...m, mode: 'face', live: true }); current = putts.length - 1; save(); render();
     }
   });
-  overlay.onclick = e => {
-    const box = overlay.getBoundingClientRect(), c = ctx.canvas;
-    const x = (e.clientX - box.left) / box.width, y = (e.clientY - box.top) / box.height;
-    me.live.tap({ x: x * c.width, y: y * c.height });
-    // Show the touch at once, even if no frames are being analysed.
-    ov.fillStyle = '#ffe600'; ov.beginPath(); ov.arc(x * overlay.width, y * overlay.height, overlay.width / 160, 0, 7); ov.fill();
+  // The analysis canvas has the same scale either way round, so the picture can be turned exactly.
+  const fit = () => {
+    const vw = video.videoWidth, vh = video.videoHeight, size = `${vw}x${vh}`;
+    if (size !== me.size) {                                  // start, or the phone was turned
+      if (me.size) me.live.reset();
+      me.size = size; me.live.turned = vh > vw;              // first guess: the stroke runs along the long side
+      const k = Math.min(1, 960 / Math.max(vw, vh)), w = Math.round(vw * k), h = Math.round(vh * k);
+      me.ctx ??= document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+      me.ctx.canvas.width = me.live.turned ? h : w; me.ctx.canvas.height = me.live.turned ? w : h;
+    }
+    me.turned = me.live.turned;
   };
+  fit();
+  overlay.onclick = e => {
+    const box = overlay.getBoundingClientRect(), c = me.ctx.canvas;
+    const x = (e.clientX - box.left) / box.width, y = (e.clientY - box.top) / box.height;
+    me.live.tap(me.turned ? { x: (1 - y) * c.width, y: x * c.height } : { x: x * c.width, y: y * c.height });
+    me.touch = { x, y, at: performance.now() };
+  };
+  $('stage').classList.add('live');
   $('live').textContent = 'Stop live';
   render();
   const next = cb => video.requestVideoFrameCallback ? video.requestVideoFrameCallback(cb) : requestAnimationFrame(now => cb(now, { mediaTime: video.currentTime }));
@@ -189,8 +216,10 @@ $('live').onclick = async () => {
     // the screen-refresh fallback compares it.
     if (video.requestVideoFrameCallback || meta.mediaTime !== last) {
       last = meta.mediaTime;
-      ctx.drawImage(video, 0, 0, ctx.canvas.width, ctx.canvas.height);
-      try { me.live.frame(ctx, now / 1000); } catch (err) { status(err.message); me.live.reset(); }
+      fit();
+      draw(me.ctx, video, video.videoWidth, video.videoHeight, me.turned ? 90 : 0);
+      try { me.live.frame(me.ctx, now / 1000); } catch (err) { status(err.message); me.live.reset(); }
+      me.turned = me.live.turned;                              // it may have turned on this frame
       paint();
       if (++me.frames === 30) { me.fps = 30000 / (performance.now() - me.since); me.frames = 0; me.since = performance.now(); $('fpsnow').textContent = `Analysing ${me.fps.toFixed(0)} frames a second`; }
     }
