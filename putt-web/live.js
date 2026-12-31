@@ -32,8 +32,9 @@ export class Live {
     const img = grey(ctx), ball = fitBall(img, tap);
     let learned;
     try { learned = ball && learnBall(ctx, { x: Math.round(ball.x), y: Math.round(ball.y) }); } catch {}
-    if (!learned) return this.say('No ball found there. Tap its middle again, in good light.');
+    if (!learned) { this.missed = tap; return this.say('No ball found there. Tap its middle again, in good light.'); }
     this.reset();
+    this.missed = null;
     this.models = { ball: learned.ball, ballPx: 2 * ball.r };
     this.bg = background(img.rgba, img.w, img.h, ball);
     this.home = { x: learned.ball.pos.x, y: learned.ball.pos.y };
@@ -186,6 +187,9 @@ export class Live {
     g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = u; g.setLineDash([10 * u, 8 * u]);
     g.beginPath(); g.moveTo(0, y); g.lineTo(g.canvas.width, y); g.stroke();
     g.setLineDash([]);
+    if (this.missed) {                                         // a yellow ring marks a tap that found no ball
+      g.strokeStyle = '#ffe600'; g.lineWidth = 3 * u; g.beginPath(); g.arc(this.missed.x * k, this.missed.y * k, 30 * u, 0, 7); g.stroke();
+    }
     if (!this.bg) return;
     const ready = ['ready', 'back', 'forward', 'follow'].includes(this.state);
     const ball = this.state === 'follow' && this.ballSeen ? this.models.ball.pos : this.bg.ball;

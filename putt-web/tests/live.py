@@ -58,6 +58,9 @@ with sync_playwright() as p:
     page = browser.new_page(viewport={"width": 844, "height": 900})
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
+    if "frozen" in sys.argv:     # a camera whose mediaTime never changes
+        page.add_init_script("""const f = HTMLVideoElement.prototype.requestVideoFrameCallback;
+            HTMLVideoElement.prototype.requestVideoFrameCallback = function (cb) { return f.call(this, (n, m) => cb(n, { mediaTime: 0 })); };""")
     page.goto(f"http://127.0.0.1:{server.server_port}/")
     page.click("#live")
     page.wait_for_timeout(700)

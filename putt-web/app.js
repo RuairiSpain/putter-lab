@@ -174,7 +174,10 @@ $('live').onclick = async () => {
   });
   overlay.onclick = e => {
     const box = overlay.getBoundingClientRect(), c = ctx.canvas;
-    me.live.tap({ x: (e.clientX - box.left) / box.width * c.width, y: (e.clientY - box.top) / box.height * c.height });
+    const x = (e.clientX - box.left) / box.width, y = (e.clientY - box.top) / box.height;
+    me.live.tap({ x: x * c.width, y: y * c.height });
+    // Show the touch at once, even if no frames are being analysed.
+    ov.fillStyle = '#ffe600'; ov.beginPath(); ov.arc(x * overlay.width, y * overlay.height, overlay.width / 160, 0, 7); ov.fill();
   };
   $('live').textContent = 'Stop live';
   render();
@@ -182,10 +185,12 @@ $('live').onclick = async () => {
   let last = -1;
   const loop = (now, meta) => {
     if (me.stopped) return;
-    if (meta.mediaTime !== last) {
+    // Each video frame callback is a new frame. A camera's mediaTime may never change on iPhone, so only
+    // the screen-refresh fallback compares it.
+    if (video.requestVideoFrameCallback || meta.mediaTime !== last) {
       last = meta.mediaTime;
       ctx.drawImage(video, 0, 0, ctx.canvas.width, ctx.canvas.height);
-      try { me.live.frame(ctx, meta.mediaTime || now / 1000); } catch (err) { status(err.message); me.live.reset(); }
+      try { me.live.frame(ctx, now / 1000); } catch (err) { status(err.message); me.live.reset(); }
       paint();
       if (++me.frames === 30) { me.fps = 30000 / (performance.now() - me.since); me.frames = 0; me.since = performance.now(); $('fpsnow').textContent = `Analysing ${me.fps.toFixed(0)} frames a second`; }
     }
