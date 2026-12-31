@@ -24,27 +24,39 @@ function blobs(ctx, mask) {
   return out;
 }
 
-/** The most central bright, round blob of a sensible size. */
+/**
+ * The bright, round blob nearest the centre crosshair. Printed dots on a mat are smaller than a ball,
+ * so anything under 24 px wide is ignored.
+ */
 export function findBall(ctx) {
   const { width: W, height: H } = ctx.canvas;
+  const off = q => Math.hypot(q.x - W / 2, q.y - H / 2);
+  let best = null;
   for (const thr of [215, 185, 155]) {
-    const round = blobs(ctx, (r, g, b) => 0.299 * r + 0.587 * g + 0.114 * b > thr).filter(q =>
-      !q.edge && q.bw > 14 && q.bw < 90 && Math.abs(q.bw / q.bh - 1) < 0.2 &&
-      q.area / (q.bw * q.bh) > 0.68 && q.area / (q.bw * q.bh) < 0.86);
-    if (round.length) {
-      round.sort((p, q) => Math.hypot(p.x - W / 2, p.y - H / 2) - Math.hypot(q.x - W / 2, q.y - H / 2));
-      return { x: round[0].x, y: round[0].y, r: (round[0].bw + round[0].bh) / 4 };
+    for (const q of blobs(ctx, (r, g, b) => 0.299 * r + 0.587 * g + 0.114 * b > thr)) {
+      const fill = q.area / (q.bw * q.bh);
+      if (q.edge || q.bw < 24 || q.bw > 90 || Math.abs(q.bw / q.bh - 1) > 0.2 || fill < 0.68 || fill > 0.86 || off(q) > W * 0.18) continue;
+      // The same object at a lower threshold is larger and closer to its true outline.
+      const same = best && Math.hypot(q.x - best.x, q.y - best.y) < 8;
+      if (!best || (same ? q.area > best.area : off(q) < off(best) - 8)) best = q;
     }
   }
-  return null;
+  return best && { x: best.x, y: best.y, r: (best.bw + best.bh) / 4 };
 }
 
 /**
  * The nearest strong, straight, near-vertical edge beside the ball.
- * img is a grey image {g, w, h}. Returns the two ends, and side = -1 (face left of ball) or 1.
+ * A putter is metal, black or white, so the edge must have colourless pixels behind it. That rejects
+ * the straight borders between stripes on a putting mat.
+ * img is a grey image {g, w, h}, rgba the same frame in colour. Returns the two ends, and side = -1 (face left of ball) or 1.
  */
-export function findFace(img, ball) {
+export function findFace(img, rgba, ball) {
   const { g, w, h } = img;
+  const pale = (x, y) => {
+    const i = (Math.round(y) * w + Math.round(x)) * 4, r = rgba[i], gr = rgba[i + 1], b = rgba[i + 2];
+    const max = Math.max(r, gr, b);
+    return max - Math.min(r, gr, b) < Math.max(30, max * 0.28);
+  };
   const grad = (x, y) => {
     const i = Math.round(x), j = Math.round(y);
     return i < 1 || j < 0 || i >= w - 1 || j >= h ? 0 : 2 * Math.max(Math.abs(g[j * w + i + 1] - g[j * w + i]), Math.abs(g[j * w + i] - g[j * w + i - 1]));
@@ -54,7 +66,13 @@ export function findFace(img, ball) {
   for (const side of [-1, 1]) {
     const scoreAt = (off, slope) => {
       const v = [];
-      for (let y = -reach; y <= reach; y += 2) v.push(grad(ball.x + side * off + slope * y, ball.y + y));
+      let metal = 0;
+      for (let y = -reach; y <= reach; y += 2) {
+        const x = ball.x + side * off + slope * y;
+        v.push(grad(x, ball.y + y));
+        if (pale(x + side * 5, ball.y + y)) metal++;
+      }
+      if (metal < v.length * 0.7) return 0;
       return v.sort((p, q) => p - q)[v.length * 0.3 | 0];      // 70% of the segment must be edge
     };
     let best = null;
