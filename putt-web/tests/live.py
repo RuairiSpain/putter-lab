@@ -6,6 +6,8 @@ from playwright.sync_api import sync_playwright
 FACE, PATH, BALL_DIR, BACK, DOWN, BACK_MM, BALL_MS = -2.0, 1.5, -1.5, 0.75, 0.375, 200, 1.6
 W, H, FPS, PPM, HOME = 960, 540, 60, 40 / 42.67, (480, 270)
 SIDE = -1 if "left" in sys.argv else 1          # 1: putter right of the ball, play to the left
+PORTRAIT = "portrait" in sys.argv               # upright picture
+UPDOWN = PORTRAIT != ("cross" in sys.argv)      # stroke up and down the screen; "cross": against the long side
 tmp = tempfile.mkdtemp()
 rng = np.random.default_rng(1)
 mat = np.clip(np.array((50, 90, 40)) + cv2.GaussianBlur(rng.normal(0, 18, (H, W, 3)), (0, 0), 1.2) * 2, 0, 255).astype(np.uint8)
@@ -40,11 +42,19 @@ def frame(t):
         poly(img, [at(-52, 0), at(52, 0), at(52, 28), at(-52, 28)], (175, 172, 168))
         poly(img, [at(-30, 28), at(30, 28), at(18, 55), at(-18, 55)], (60, 60, 65))
         poly(img, [at(-2, 4), at(2, 4), at(2, 50), at(-2, 50)], (235, 235, 235))
+        poly(img, [at(52, 2), at(230, 2), at(230, 12), at(52, 12)], (150, 150, 155))   # shaft in line with the face
     cv2.circle(img, (int(ball[0] * 16), int(ball[1] * 16)), 320, (245, 245, 245), -1, cv2.LINE_AA, 4)
     return img
 
 for i in range(int(12 * FPS)):
-    cv2.imwrite(f"{tmp}/{i:05d}.png", frame(i / FPS))
+    f = frame(i / FPS)
+    if UPDOWN: f = cv2.rotate(f, cv2.ROTATE_90_COUNTERCLOCKWISE)
+    h, w = (960, 540) if PORTRAIT else (540, 960)
+    if f.shape[:2] != (h, w):                    # trim and pad around the centre, where the ball is
+        side = f[f.shape[0] // 2 - 270:f.shape[0] // 2 + 270, f.shape[1] // 2 - 270:f.shape[1] // 2 + 270]
+        f = np.full((h, w, 3), (50, 90, 40), np.uint8)
+        f[h // 2 - 270:h // 2 + 270, w // 2 - 270:w // 2 + 270] = side
+    cv2.imwrite(f"{tmp}/{i:05d}.png", f)
 y4m = f"{tmp}/cam.y4m"
 subprocess.run(["ffmpeg", "-loglevel", "error", "-framerate", str(FPS), "-i", f"{tmp}/%05d.png", "-pix_fmt", "yuv420p", y4m], check=True)
 
@@ -65,7 +75,7 @@ with sync_playwright() as p:
     page.click("#live")
     page.wait_for_timeout(700)
     box = page.locator("#overlay").bounding_box()
-    page.locator("#overlay").click(position={"x": (HOME[0] + 5) / W * box["width"], "y": (HOME[1] - 4) / H * box["height"]})
+    page.locator("#overlay").click(position={"x": box["width"] / 2 + 3, "y": box["height"] / 2 - 2})
     seen, shots, start = [], set(), time.time()
     while time.time() - start < 12:
         s = page.inner_text("#status")
