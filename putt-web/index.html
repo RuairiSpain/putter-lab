@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Putt Lab Monitor</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <strong>Putt Lab <span>Monitor</span></strong>
+  <nav><button data-tab="practice" class="on">Practice</button><button data-tab="report">Report</button><button data-tab="setup">Setup</button></nav>
+</header>
+
+<section id="practice">
+  <div class="row">
+    <label class="btn primary">Load clips<input id="file" type="file" accept="video/*" multiple hidden></label>
+    <button class="btn" id="record">Live record</button>
+    <button class="btn" id="demo">Demo</button>
+  </div>
+  <p id="status">Load a Slo-mo clip, or try the demo.</p>
+  <div id="metrics" class="metrics"></div>
+  <div id="stage" hidden>
+    <video id="video" playsinline muted></video>
+    <canvas id="overlay"></canvas>
+  </div>
+  <div id="controls" class="row" hidden>
+    <button class="btn" id="play">Play</button>
+    <select id="rate"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1">1×</option></select>
+    <input id="scrub" type="range" min="0" max="1000" value="0">
+  </div>
+  <div id="sides"></div>
+  <canvas id="timeline" class="chart" hidden></canvas>
+  <div class="scroll"><table id="table"></table></div>
+</section>
+
+<section id="report" hidden>
+  <div id="chips" class="chips"></div>
+  <div id="cards"><p>No putts yet.</p></div>
+</section>
+
+<section id="setup" hidden>
+  <label>Golfer <select id="hand"><option value="R">Right-handed</option><option value="L">Left-handed</option></select></label>
+  <label>Units <select id="units"><option value="m">cm and m/s</option><option value="i">inches and mph</option></select></label>
+  <label>Filmed at <select id="fps"><option value="0">Use the file's timing</option><option value="60">60 fps</option><option value="120">120 fps</option><option value="240">240 fps</option></select></label>
+  <label><input type="checkbox" id="zero"> Treat the face at address as square</label>
+  <h3>How to film</h3>
+  <ol>
+    <li>Phone flat above the ball, 75 to 85 cm up.</li>
+    <li>Target line running across the screen.</li>
+    <li>Two coloured dots on the putter head, parallel to the face, centred on it.</li>
+    <li>White ball, dark mat, bright light.</li>
+    <li>Camera app, Slo-mo. Start with the putter still at address. Trim to one putt.</li>
+  </ol>
+  <button class="btn" id="clear">Delete all putts</button>
+</section>
+
+<script src="vendor/mp4box.all.min.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

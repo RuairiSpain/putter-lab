@@ -1,0 +1,31 @@
+:root{--bg:#f6f4ee;--card:#fff;--ink:#15251c;--mute:#66736b;--accent:#146c43;--back:#3b6fd1;--down:#d9822b;--follow:#1f9d80}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1511;--card:#18231d;--ink:#eaf2ec;--mute:#93a398;--accent:#4cc38a}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 -apple-system,system-ui,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+header{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;gap:8px;flex-wrap:wrap}
+header span{color:var(--accent)}
+nav button,.chips button{background:none;border:0;color:var(--mute);font:inherit;padding:6px 10px;border-bottom:2px solid transparent}
+nav button.on,.chips button.on{color:var(--ink);border-color:var(--accent);font-weight:600}
+section{padding:0 12px 24px;max-width:900px;margin:auto}
+.row{display:flex;gap:8px;align-items:center;margin:8px 0}
+.btn,select{font:inherit;background:var(--card);color:var(--ink);border:1px solid #8884;border-radius:10px;padding:9px 14px}
+.primary{background:var(--accent);color:#fff}
+#scrub{flex:1;min-width:0}
+#status{color:var(--mute);margin:6px 0}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.metrics div{background:var(--card);border-radius:10px;padding:6px;text-align:center;min-width:0}
+.metrics small,.metrics em{display:block;color:var(--mute);font-size:11px;font-style:normal}
+.metrics b{font-size:18px;font-variant-numeric:tabular-nums}
+#stage{position:relative;margin-top:8px}
+#stage video{width:100%;display:block;border-radius:10px;background:#000}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation}
+.chart{width:100%;height:150px;display:block}
+.card{background:var(--card);border-radius:14px;padding:12px;margin:10px 0}
+.card h2{font-size:17px;margin:0 0 4px}.card p{margin:4px 0;color:var(--mute)}
+.card svg{width:100%;height:auto;display:block}
+.big{font-size:24px;font-weight:700;color:var(--ink)}
+.bar{height:8px;background:#8883;border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--accent)}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+td,th{padding:5px 7px;text-align:right}th{color:var(--mute);font-weight:500}tr.on{background:var(--card);font-weight:600}tfoot td{border-top:1px solid #8886}
+.chips{display:flex;overflow-x:auto}
+#setup label{display:block;margin:10px 0}

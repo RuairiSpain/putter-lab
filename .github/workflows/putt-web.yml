@@ -1,0 +1,25 @@
+name: Deploy putt-web to Pages
+on:
+  push:
+    branches: [main]
+    paths: ['putt-web/**', '.github/workflows/putt-web.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --test putt-web/tests/*.test.mjs
+      - run: rm -rf putt-web/tests putt-web/package.json
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: putt-web
+      - uses: actions/deploy-pages@v4
+        id: deploy
