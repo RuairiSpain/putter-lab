@@ -67,14 +67,15 @@ export function ballThere(bg, d) {
 }
 
 /**
- * The front edge of the putter head: the straight line on the ball side of the largest new object.
+ * The front edge of the putter head: the straight line on the ball side of a new object close to the ball.
+ * Only the area round the ball is searched, so shadows and movement elsewhere in the picture are ignored.
  * Returns {a, b, side} with a above b, and side = 1 if the putter is right of the ball, or null.
  */
 export function findPutter(bg, d) {
-  const { w, h, ball } = bg, S = 2, W = w / S | 0, H = h / S | 0;
+  const { w, h, ball } = bg, S = 2, W = w / S | 0, H = h / S | 0, reach = ball.r * 8;
   const on = new Uint8Array(W * H);
-  for (let y = 0; y < H; y++)
-    for (let x = 0; x < W; x++) {
+  for (let y = Math.max(0, (ball.y - reach) / S | 0); y < Math.min(H, (ball.y + reach) / S); y++)
+    for (let x = Math.max(0, (ball.x - reach) / S | 0); x < Math.min(W, (ball.x + reach) / S); x++) {
       const p = (y * S * w + x * S) * 4;
       const r = d[p] - bg.d[p] - bg.shift, g = d[p + 1] - bg.d[p + 1] - bg.shift, b = d[p + 2] - bg.d[p + 2] - bg.shift;
       if (Math.max(Math.abs(r), Math.abs(g), Math.abs(b)) < 34) continue;
@@ -83,7 +84,7 @@ export function findPutter(bg, d) {
       if (Math.max(...k) < 0.92 && Math.min(...k) > 0.55 && Math.max(...k) - Math.min(...k) < 0.14) continue;
       if (Math.hypot(x * S - ball.x, y * S - ball.y) > ball.r + 3) on[y * W + x] = 1;
     }
-  let best = [];
+  const blobs = [];
   for (let s = 0; s < W * H; s++) {
     if (!on[s]) continue;
     const blob = [s]; on[s] = 0;
@@ -92,9 +93,20 @@ export function findPutter(bg, d) {
       for (const j of [x ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i - W, i + W])
         if (j >= 0 && j < W * H && on[j]) { on[j] = 0; blob.push(j); }
     }
-    if (blob.length > best.length) best = blob;
+    if (blob.length * S * S >= ball.r * ball.r * 2) blobs.push(blob);
   }
-  if (best.length * S * S < ball.r * ball.r * 2) return null;
+  // Of the few biggest, take the face that sits nearest behind the ball.
+  let nearest = null, miss = Infinity;
+  for (const blob of blobs.sort((p, q) => q.length - p.length).slice(0, 4)) {
+    const face = frontEdge(blob, ball, W, S);
+    if (!face) continue;
+    const along = Math.abs((face.a.y + face.b.y) / 2 - ball.y), gap = Math.abs((face.a.x + face.b.x) / 2 - ball.x);
+    if (along + gap < miss) { miss = along + gap; nearest = face; }
+  }
+  return nearest;
+}
+
+function frontEdge(best, ball, W, S) {
   const xs = best.map(i => i % W * S).sort((a, b) => a - b);
   const side = Math.sign(xs[xs.length >> 1] - ball.x) || 1;
   // In each row, the new pixel nearest the ball's side.
