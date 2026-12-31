@@ -43,7 +43,7 @@ export function learn(ctx, [ball, a, b], mode = 'dots') {
   const thr = lo + 0.75 * (Math.max(centre, (lo + hi) / 2) - lo);
   const bb = blob(ctx, ball.x, ball.y, 45, bright(thr));
   if (!bb || bb.edge || bb.area < 60) throw new Error('Ball not found. Tap its centre on a darker surface.');
-  const ballModel = { pos: bb, last: bb, area: bb.area, match: bright(thr), r: Math.sqrt(bb.area / Math.PI) * 4 };
+  const ballModel = { pos: bb, last: bb, start: bb, area: bb.area, match: bright(thr), r: Math.sqrt(bb.area / Math.PI) * 4 };
   const ballPx = 2 * Math.sqrt(bb.area / Math.PI);
   if (mode === 'face') return { ball: ballModel, face: learnFace(grey(ctx), a, b, bb, ballPx / 2), ballPx };
   const marker = p => {
@@ -51,7 +51,7 @@ export function learn(ctx, [ball, a, b], mode = 'dots') {
     const col = [0, 1, 2].map(k => { let s = 0; for (let i = k; i < c.length; i += 4) s += c[i]; return s / 25; });
     const m = blob(ctx, p.x, p.y, 25, like(col));
     if (!m || m.edge || m.area < 12) throw new Error('Marker not found. Tap its centre.');
-    return { pos: m, last: m, area: m.area, match: like(col), r: Math.max(16, Math.sqrt(m.area) * 1.8) };
+    return { pos: m, last: m, start: m, area: m.area, match: like(col), r: Math.max(16, Math.sqrt(m.area) * 1.8) };
   };
   return {
     ball: ballModel, a: marker(a), b: marker(b), ballPx
@@ -63,8 +63,15 @@ export function step(ctx, models) {
   for (const k of models.face ? ['ball'] : ['ball', 'a', 'b']) {
     const m = models[k];
     const px = 2 * m.pos.x - m.last.x, py = 2 * m.pos.y - m.last.y;   // constant-velocity guess
-    const f = blob(ctx, px, py, m.r, m.match);
-    const ok = f && !f.edge && f.area > m.area * 0.5 && f.area < m.area * 1.7;
+    const fits = f => f && !f.edge && f.area > m.area * 0.5 && f.area < m.area * 1.7;
+    let f = blob(ctx, px, py, m.r, m.match);
+    // Look again at the starting spot: a new ball, or a putter brought back to address.
+    const away = Math.hypot(m.pos.x - m.start.x, m.pos.y - m.start.y) > m.r;
+    if (!fits(f) || (k === 'ball' && away)) {
+      const again = blob(ctx, m.start.x, m.start.y, m.r, m.match);
+      if (fits(again)) { f = again; m.pos = again; }
+    }
+    const ok = fits(f);
     if (ok) { m.last = m.pos; m.pos = f; out[k] = { x: f.x, y: f.y }; }
     else { m.last = m.pos; out[k] = null; }
   }

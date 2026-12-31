@@ -1,4 +1,4 @@
-import { analyse, mean, openClosed } from './metrics.js';
+import { analyse, split, mean, openClosed } from './metrics.js';
 import { learn, step, canvasFor, draw, demux, decode } from './track.js';
 import { simulate } from './sim.js';
 import { report, colour } from './charts.js';
@@ -69,10 +69,16 @@ $('table').onclick = e => {
   const del = e.target.dataset.del;
   if (del !== undefined) { putts.splice(+del, 1); current = putts.length - 1; save(); return render(); }
   const tr = e.target.closest('tr[data-i]');
-  if (tr) { current = +tr.dataset.i; render(); }
+  if (tr) { current = +tr.dataset.i; render(); seek(); }
 };
 $('chips').onclick = e => { const v = e.target.dataset.p; if (v !== undefined) { picked = v === 'all' ? 'all' : +v; render(); } };
 $('clear').onclick = () => { if (confirm('Delete all putts?')) { putts = []; current = -1; save(); render(); } };
+
+// Jump the replay to the start of the chosen putt.
+function seek() {
+  const p = putts[current];
+  if (p?.url) video.currentTime = Math.max(0, p.fileImpact - (p.tImpact - p.tStart) / p.timeScale);
+}
 
 function timeline() {
   const p = putts[current], c = $('timeline');
@@ -192,13 +198,17 @@ async function addClip(file) {
     frames.push({ t: +$('fps').value ? i / fps : fileT, fileT, ...step(ctx, models) });
     if (i % 60 === 0) status(`Tracking frame ${i} of ${times.length}…`);
   });
-  const m = analyse(frames, { ballPx: models.ballPx, hand: $('hand').value, zeroAtAddress: $('zero').checked });
-  const hit = frames.reduce((a, b) => Math.abs(b.t - m.tImpact) < Math.abs(a.t - m.tImpact) ? b : a);
+  const { putts: found, skipped } = split(frames, { ballPx: models.ballPx, hand: $('hand').value, zeroAtAddress: $('zero').checked });
   const span = frames.at(-1);
   putts = putts.filter(p => !p.demo);
-  putts.push({ ...m, mode: used, url, width: ctx.canvas.width, fileImpact: hit.fileT, timeScale: span.t / span.fileT });
-  current = putts.length - 1;
-  status(`${note}Done.`);
+  const added = putts.length;
+  for (const m of found) {
+    const hit = frames.reduce((a, b) => Math.abs(b.t - m.tImpact) < Math.abs(a.t - m.tImpact) ? b : a);
+    putts.push({ ...m, mode: used, url, width: ctx.canvas.width, fileImpact: hit.fileT, timeScale: span.t / span.fileT });
+  }
+  current = added;
+  seek();
+  status(`${note}Found ${found.length} putt${found.length > 1 ? 's' : ''}${skipped ? `, skipped ${skipped}` : ''}.`);
 }
 
 $('file').onchange = async e => {
@@ -249,7 +259,7 @@ $('record').onclick = async () => {
   };
   recorder.start();
   $('record').textContent = 'Stop';
-  status(`Recording at ${Math.round(fps || 0)} fps. Hold still at address, putt, then Stop.`);
+  status(`Recording at ${Math.round(fps || 0)} fps. Hold still at address before each putt. Stop when done.`);
 };
 
 render();

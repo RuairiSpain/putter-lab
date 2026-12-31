@@ -98,11 +98,15 @@ export function analyse(frames, opts) {
     if (sFit[i].v > sFit[end].v) end = i;
     if (i > end + 5 && sFit[i].v < sFit[end].v - 3) break;
   }
-  const zero = opts.zeroAtAddress ? mean(faceRaw.slice(0, Math.max(1, start))) : 0;
+  // Address: the last 0.2 s before the backswing, not whatever happened while setting up.
+  let still = start;
+  while (still > 0 && t[start] - t[still - 1] <= 0.2) still--;
+  const address = mean(faceRaw.slice(still, Math.max(still + 1, start)));
+  const zero = opts.zeroAtAddress ? address : 0;
   const face = fi.v - zero;
   const path = deg(Math.atan2(li.d, si.d));
   const putterSpeed = Math.hypot(si.d, li.d) / 1000;
-  const addrFace = mean(faceRaw.slice(0, Math.max(1, start))) - zero;
+  const addrFace = address - zero;
 
   // Ball centre relative to marker midpoint, along the face. Positive = toe.
   const n = (fi.v) * Math.PI / 180;
@@ -131,6 +135,41 @@ export function analyse(frames, opts) {
     tStart: t[start], tTop: t[top], tImpact: ti, tEnd: t[end], trace,
     home, u, ballTrack: roll.map(q => q.ball), ballPx: opts.ballPx
   };
+}
+
+/**
+ * Cut a long recording into putts and analyse each. A putt needs the ball to rest near the
+ * first ball spot, then leave it. The next one is armed when a ball rests there again.
+ */
+export function split(frames, opts) {
+  const home = frames.find(r => r.ball)?.ball;
+  if (!home) throw new Error('No ball found.');
+  const near = (p, q, k) => Math.hypot(p.x - q.x, p.y - q.y) < opts.ballPx * k;
+  const cuts = [];
+  let armed = null, restFrom = 0, rest = null;        // armed: index where the ball was confirmed at rest
+  frames.forEach((r, i) => {
+    if (armed !== null) {
+      if (!r.ball || near(r.ball, rest, 0.3)) return;
+      cuts.push({ from: armed, moved: i });
+      armed = null; rest = null;
+    } else if (r.ball && near(r.ball, home, 1)) {
+      if (!rest || !near(r.ball, rest, 0.15)) { rest = r.ball; restFrom = i; }
+      else if (r.t - frames[restFrom].t >= 0.2) armed = restFrom;
+    } else rest = null;
+  });
+  if (!cuts.length) throw new Error('The ball did not move.');
+  const putts = [], errors = [];
+  cuts.forEach((c, n) => {
+    const t = frames[c.moved].t;
+    let a = c.from, b = c.moved;
+    while (a < c.moved && t - frames[a].t > 3) a++;
+    const limit = cuts[n + 1]?.from ?? frames.length;
+    while (b < limit && frames[b].t - t <= 1.2) b++;
+    // The ball was at rest before this window began, so keep one resting frame's position first.
+    try { putts.push(analyse(frames.slice(a, b), opts)); } catch (e) { errors.push(e.message); }
+  });
+  if (!putts.length) throw new Error(errors[0]);
+  return { putts, skipped: errors.length };
 }
 
 export const openClosed = (v, hand) => Math.abs(v) < 0.05 ? 'square' : ((v > 0) === (hand !== 'L') ? 'open' : 'closed');
