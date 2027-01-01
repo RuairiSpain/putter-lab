@@ -72,7 +72,10 @@ with sync_playwright() as p:
         page.add_init_script("""const f = HTMLVideoElement.prototype.requestVideoFrameCallback;
             HTMLVideoElement.prototype.requestVideoFrameCallback = function (cb) { return f.call(this, (n, m) => cb(n, { mediaTime: 0 })); };""")
     page.goto(f"http://127.0.0.1:{server.server_port}/")
+    if "opencv" in sys.argv:
+        page.click("[data-engine=opencv]")
     page.click("#live")
+    page.wait_for_selector("#stage.live", timeout=30000)
     page.wait_for_timeout(700)
     box = page.locator("#overlay").bounding_box()
     page.locator("#overlay").click(position={"x": box["width"] / 2 + 3, "y": box["height"] / 2 - 2})

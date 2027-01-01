@@ -18,6 +18,9 @@
   <div class="row" role="group" aria-label="Putter tracking">
     <span>Track</span><button class="btn" data-mode="dots">Dots</button><button class="btn" data-mode="face">Face (no dots)</button>
   </div>
+  <div class="row" role="group" aria-label="Live engine">
+    <span>Live engine</span><button class="btn" data-engine="current">Current</button><button class="btn" data-engine="opencv">OpenCV</button>
+  </div>
   <div class="row">
     <label class="btn primary">Load clips<input id="file" type="file" accept="video/*" multiple hidden></label>
     <button class="btn primary" id="live">Live</button>
@@ -53,7 +56,7 @@
   <label>Filmed at <select id="fps"><option value="0">Use the file's timing</option><option value="60">60 fps</option><option value="120">120 fps</option><option value="240">240 fps</option></select></label>
   <label><input type="checkbox" id="zero"> Treat the face at address as square</label>
   <h3>Live mode</h3>
-  <p>Phone in landscape above the ball. Hold the phone in portrait or landscape: the app works out which way you are stroking from where the putter head sits. Put the ball down, tap Live, then tap the middle of the ball while the putter is out of view. A red circle shows the ball. Bring the putter face up behind it, centred on the dashed line. When the circle turns green and beeps, make your stroke. Keep the phone still on a tripod, and line the dashed line up with your target. Turn silent mode off. Live does not use dots.</p>
+  <p>Phone in landscape above the ball. Hold the phone in portrait or landscape: the app works out which way you are stroking from where the putter head sits. Put the ball down, tap Live, then tap the middle of the ball while the putter is out of view. A red circle shows the ball. Bring the putter face up behind it, centred on the dashed line. When the circle turns green and beeps, make your stroke. Keep the phone still on a tripod, and line the dashed line up with your target. Turn silent mode off. Live does not use dots. Live engine picks the vision code: Current, or OpenCV (an 11 MB download the first time). Putts measured with OpenCV are marked cv in the table.</p>
   <h3>How to film</h3>
   <ol>
     <li>Phone flat above the ball, 75 to 85 cm up.</li>

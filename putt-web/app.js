@@ -1,5 +1,6 @@
 import { analyse, split, mean, openClosed } from './metrics.js';
 import { learn, step, canvasFor, draw, demux, decode } from './track.js';
+import { current as ownEngine, loadOpenCv } from './engine.js';
 import { simulate } from './sim.js';
 import { Live } from './live.js';
 import { report, colour } from './charts.js';
@@ -8,6 +9,17 @@ const $ = id => document.getElementById(id);
 const video = $('video'), overlay = $('overlay'), ov = overlay.getContext('2d');
 let putts = [], current = -1, picked = 'all', taps = null, mode = 'dots';
 try { mode = localStorage.getItem('mode') || 'dots'; } catch {}
+let engineName = 'current';
+try { engineName = localStorage.getItem('engine') || 'current'; } catch {}
+const showEngine = () => document.querySelectorAll('[data-engine]').forEach(b => b.classList.toggle('primary', b.dataset.engine === engineName));
+document.querySelectorAll('[data-engine]').forEach(b => b.onclick = () => {
+  if (b.dataset.engine === engineName) return;
+  engineName = b.dataset.engine;
+  try { localStorage.setItem('engine', engineName); } catch {}
+  showEngine();
+  if (cam) { stopLive(); status('Engine changed. Tap Live to start again.'); }
+});
+showEngine();
 const showMode = () => document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('primary', b.dataset.mode === mode));
 document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => {
   mode = b.dataset.mode;
@@ -50,7 +62,7 @@ function render() {
     `<div><small>${n}</small><b>${f(p[k])}</b><em>${k === 'face' ? openClosed(p.face, $('hand').value) : 'avg ' + f(mean(putts.map(q => q[k])))}</em></div>`).join('');
   $('table').innerHTML = !putts.length ? '' :
     `<thead><tr><th>#</th>${COLS.map(c => `<th>${c[0]}</th>`).join('')}<th></th></tr></thead><tbody>` +
-    putts.map((q, i) => `<tr data-i="${i}" class="${i === current ? 'on' : ''}"><td style="color:${colour(i)}">${i + 1}${q.demo ? ' demo' : q.mode === 'face' ? ' face' : ' dots'}</td>${COLS.map(c => `<td>${c[2](q[c[1]])}</td>`).join('')}<td><button class="btn" data-del="${i}">✕</button></td></tr>`).reverse().join('') +
+    putts.map((q, i) => `<tr data-i="${i}" class="${i === current ? 'on' : ''}"><td style="color:${colour(i)}">${i + 1}${q.demo ? ' demo' : q.engine === 'OpenCV' ? ' cv' : q.mode === 'face' ? ' face' : ' dots'}</td>${COLS.map(c => `<td>${c[2](q[c[1]])}</td>`).join('')}<td><button class="btn" data-del="${i}">✕</button></td></tr>`).reverse().join('') +
     `</tbody><tfoot><tr><td>avg</td>${COLS.map(c => `<td>${c[2](mean(putts.map(q => q[c[1]])))}</td>`).join('')}<td></td></tr></tfoot>`;
 
   const ids = putts.map((_, i) => i);
@@ -152,7 +164,7 @@ function paint() {
 }
 
 // Live mode: recognise the ball and face while the camera runs.
-let cam = null;
+let cam = null, starting = false;
 function beep() {
   const o = cam.audio.createOscillator(), g = cam.audio.createGain();
   o.frequency.value = 1200; g.gain.value = 0.3;
@@ -172,18 +184,28 @@ $('live').onclick = async () => {
   if (recorder) return;
   const audio = new AudioContext();                        // must be created by a touch on iPhone
   audio.resume();
+  if (starting) return;
+  starting = true;
+  let engine = ownEngine;
+  if (engineName === 'opencv') {
+    status('Loading OpenCV…');
+    try { engine = await loadOpenCv(); } catch { starting = false; audio.close(); return status('OpenCV did not load. Check the connection, or use Current.'); }
+  }
   let stream;
   try {
     stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 120 } } });
-  } catch { audio.close(); return status('Camera not available. Allow camera access, over HTTPS.'); }
+  } catch { starting = false; audio.close(); return status('Camera not available. Allow camera access, over HTTPS.'); }
   video.removeAttribute('src'); delete video.dataset.url; video.srcObject = stream;
   await video.play();
   const me = cam = { stream, audio, ctx: null, turned: false, size: '', stopped: false, frames: 0, since: performance.now(), fps: 0 };
+  starting = false;
+  me.engine = engine.name;
   me.live = new Live({
+    engine,
     hand: $('hand').value, zeroAtAddress: $('zero').checked, onReady: beep, onStatus: status,
     onPutt: m => {
       putts = putts.filter(p => !p.demo);
-      putts.push({ ...m, mode: 'face', live: true }); current = putts.length - 1; save(); render();
+      putts.push({ ...m, mode: 'face', live: true, engine: engine.name }); current = putts.length - 1; save(); render();
     }
   });
   // The analysis canvas has the same scale either way round, so the picture can be turned exactly.
@@ -221,7 +243,7 @@ $('live').onclick = async () => {
       try { me.live.frame(me.ctx, now / 1000); } catch (err) { status(err.message); me.live.reset(); }
       me.turned = me.live.turned;                              // it may have turned on this frame
       paint();
-      if (++me.frames === 30) { me.fps = 30000 / (performance.now() - me.since); me.frames = 0; me.since = performance.now(); $('fpsnow').textContent = `Analysing ${me.fps.toFixed(0)} frames a second`; }
+      if (++me.frames === 30) { me.fps = 30000 / (performance.now() - me.since); me.frames = 0; me.since = performance.now(); $('fpsnow').textContent = `${me.engine}: analysing ${me.fps.toFixed(0)} frames a second`; }
     }
     next(loop);
   };

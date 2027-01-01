@@ -1,7 +1,6 @@
 // Frame-by-frame state machine for Live mode. It has no camera or page code.
-import { fitBall, background, exposure, ballThere, findPutter, turn } from './detect.js';
-import { learnBall, step } from './track.js';
-import { grey, learnFace } from './facetrack.js';
+import { current } from './engine.js';
+import { grey } from './facetrack.js';
 import { analyse, BALL_MM } from './metrics.js';
 
 export const PHASE_COLOUR = { back: '#ffffff', forward: '#ffe600', impact: '#ff2d20', follow: '#20e0c0' };
@@ -13,8 +12,8 @@ const MESSAGE = {
 };
 
 export class Live {
-  /** opts: {hand, zeroAtAddress, onReady(), onPutt(metrics), onStatus(text)} */
-  constructor(opts) { this.o = opts; this.reset(); }
+  /** opts: {hand, zeroAtAddress, onReady(), onPutt(metrics), onStatus(text), engine} */
+  constructor(opts) { this.o = opts; this.e = opts.engine || current; this.reset(); }
 
   reset() {
     this.state = 'search'; this.since = null; this.bg = null; this.models = null; this.head = null;
@@ -29,11 +28,11 @@ export class Live {
    */
   turnRound(ctx) {
     const clockwise = !this.turned;
-    this.bg = this.other; this.other = turn(this.bg, !clockwise);
+    this.bg = this.other; this.other = this.e.turn(this.bg, !clockwise);
     this.turned = clockwise;
     ctx.canvas.width = this.bg.w; ctx.canvas.height = this.bg.h;
     ctx.putImageData(new ImageData(this.bg.d.slice(), this.bg.w, this.bg.h), 0, 0);
-    const c = this.bg.ball, learned = learnBall(ctx, { x: Math.round(c.x), y: Math.round(c.y) });
+    const c = this.bg.ball, learned = this.e.learnBall(ctx, { x: Math.round(c.x), y: Math.round(c.y), r: c.r });
     this.models = { ball: learned.ball, ballPx: 2 * c.r };
     this.home = { x: learned.ball.pos.x, y: learned.ball.pos.y };
     this.face = null; this.seen = 0; this.sideways = 0;
@@ -52,15 +51,15 @@ export class Live {
   tap(p) { if (!['back', 'forward', 'follow'].includes(this.state)) this.pending = p; }
 
   place(ctx, tap, t) {
-    const img = grey(ctx), ball = fitBall(img, tap);
+    const img = grey(ctx), ball = this.e.fitBall(img, tap);
     let learned;
-    try { learned = ball && learnBall(ctx, { x: Math.round(ball.x), y: Math.round(ball.y) }); } catch {}
+    try { learned = ball && this.e.learnBall(ctx, { x: Math.round(ball.x), y: Math.round(ball.y), r: ball.r }); } catch {}
     if (!learned) { this.missed = tap; return this.say('No ball found there. Tap its middle again, in good light.'); }
     this.reset();
     this.missed = null;
     this.models = { ball: learned.ball, ballPx: 2 * ball.r };
-    this.bg = background(img.rgba, img.w, img.h, ball);
-    this.other = turn(this.bg, !this.turned);                 // the same picture the other way round
+    this.bg = this.e.background(img.rgba, img.w, img.h, ball);
+    this.other = this.e.turn(this.bg, !this.turned);                 // the same picture the other way round
     this.sideways = 0;
     this.home = { x: learned.ball.pos.x, y: learned.ball.pos.y };
     this.go('aim', t);
@@ -79,16 +78,16 @@ export class Live {
   /** Watch the putter come in until its face is close behind the ball and centred on it. */
   aim(ctx, d, t) {
     const clockwise = !this.turned;
-    if (!ballThere(this.bg, d)) {
+    if (!this.e.ballThere(this.bg, d)) {
       this.face = null; this.seen = 0;
       // Leave the last message up for a moment, so "Putt measured" can be read.
       if (t - this.since > 2) this.say('Put the ball back on the circle, or tap it where it is now.');
       return;
     }
-    const found = findPutter(this.bg, d);
+    const found = this.e.findPutter(this.bg, d);
     // Also look the other way round, for a stroke running the other way on screen.
     this.other.shift = this.bg.shift;
-    const across = findPutter(this.other, turn({ d, w: this.bg.w, h: this.bg.h, shift: 0 }, clockwise).d);
+    const across = this.e.findPutter(this.other, this.e.turn({ d, w: this.bg.w, h: this.bg.h, shift: 0 }, clockwise).d);
     const miss = this.miss(across, this.other.ball);
     this.sideways = miss < 4 && miss < this.miss(found, this.bg.ball) - 1 ? (this.sideways || 0) + 1 : 0;
     if (this.sideways >= 4) return this.turnRound(ctx);
@@ -107,7 +106,7 @@ export class Live {
     if (++this.seen < 3) return;
     this.seen = 0;
     try {
-      this.models.face = learnFace(grey(ctx), found.a, found.b, this.bg.ball, this.bg.ball.r);
+      this.models.face = this.e.learnFace(grey(ctx), found.a, found.b, this.bg.ball, this.bg.ball.r);
     } catch (e) { return this.say(e.message); }
     this.target = { x: -found.side, y: 0 };                    // play away from the face side
     this.head = null; this.frames = []; this.still = null; this.lostSince = null; this.previous = null;
@@ -128,10 +127,10 @@ export class Live {
     if (this.pending) { const p = this.pending; this.pending = null; return this.place(ctx, p, t); }
     if (this.state === 'search') return;
     const d = ctx.getImageData(0, 0, ctx.canvas.width, ctx.canvas.height).data;
-    exposure(this.bg, d);
+    this.e.exposure(this.bg, d);
     if (this.state === 'aim') return this.aim(ctx, d, t);
-    const r = { t, ...step(ctx, this.models) };
-    const atSpot = ballThere(this.bg, d);
+    const r = { t, ...this.e.step(ctx, this.models) };
+    const atSpot = this.e.ballThere(this.bg, d);
     const resting = this.state === 'hold' || this.state === 'ready';
     // A face this close can merge with the ball and confuse the ball tracker, so trust the picture of the spot.
     if (resting && atSpot) r.ball = { ...this.home };
